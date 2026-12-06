@@ -60,7 +60,6 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Header */
     header {
       background: linear-gradient(90deg, #3ba3b3 0%, #49b3c2 100%);
       color: #ffffff;
@@ -218,7 +217,6 @@
       border-radius: 50%;
     }
 
-    /* Mode Tabs */
     .mode-bar {
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
@@ -271,7 +269,6 @@
       align-items: center;
     }
 
-    /* Layout */
     .container {
       max-width: 1360px;
       margin: 2rem auto 4.5rem;
@@ -300,7 +297,6 @@
       }
     }
 
-    /* Sidebar */
     .sidebar {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -320,6 +316,26 @@
       flex-direction: column;
       gap: 0.75rem;
       flex-shrink: 0;
+    }
+
+    .songbook-switcher-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .songbook-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
     }
 
     .filter-section {
@@ -529,7 +545,6 @@
       color: var(--success);
     }
 
-    /* Repertorios / Celebraciones */
     .playlist-song-row {
       display: flex;
       flex-wrap: wrap;
@@ -572,7 +587,6 @@
       margin-bottom: 1.5rem;
     }
 
-    /* Multi-category selector inside modal */
     .cat-picker-box {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -724,7 +738,6 @@
       flex-wrap: wrap;
     }
 
-    /* Main Viewer */
     .viewer {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -856,7 +869,6 @@
       color: var(--text-muted);
     }
 
-    /* Floating control bar */
     .floating-controls {
       position: fixed;
       right: 1.5rem;
@@ -901,7 +913,6 @@
       border-color: var(--primary);
     }
 
-    /* Chord Breakdown Box */
     .chord-detail-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -922,7 +933,6 @@
       font-size: 0.88rem;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1006,7 +1016,20 @@
       margin-top: 0.5rem;
     }
 
-    /* Atril / Fullscreen mode */
+    .collaborator-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      margin-top: 0.45rem;
+      font-size: 0.82rem;
+    }
+
     .exit-atril-btn {
       display: none;
       position: fixed;
@@ -1033,7 +1056,6 @@
       max-width: 980px;
     }
 
-    /* Print */
     @media print {
       header, .mode-bar, .sidebar, .viewer-tools, .floating-controls, .song-suggestion-box, .exit-atril-btn, .no-print {
         display: none !important;
@@ -1085,7 +1107,7 @@
           📖 Catálogo Base Litúrgico
         </button>
         <button type="button" class="tab-btn" id="tabPersonal" onclick="switchMode('personal')">
-          🎸 Mi Cancionero Personal
+          🎸 Mis Cancioneros
         </button>
         <button type="button" class="tab-btn" id="tabPlaylists" onclick="switchMode('playlists')">
           📋 Repertorios / Celebraciones
@@ -1096,6 +1118,12 @@
       </div>
 
       <div class="toolbar-right">
+        <button type="button" class="btn btn-outline btn-sm" id="btnNewSongbook" onclick="openSongbookModal()" style="display:none;">
+          + Nuevo Cancionero
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnShareSongbook" onclick="openShareSongbookModal()" style="display:none;">
+          🔗 Compartir Cancionero
+        </button>
         <button type="button" class="btn btn-primary btn-sm" id="btnNewPlaylist" onclick="openPlaylistModal()" style="display:none;">
           + Nuevo Apartado
         </button>
@@ -1117,9 +1145,17 @@
   </div>
 
   <main class="container" id="mainContainer">
-    <!-- Sidebar -->
     <aside class="sidebar" id="sidebarPanel">
       <div class="sidebar-controls" id="songSidebarControls">
+        <div class="songbook-switcher-box" id="songbookSwitcherBox" style="display:none;">
+          <div class="songbook-meta-row">
+            <strong style="color:var(--primary);">Cancionero activo:</strong>
+            <span id="songbookRoleBadge" class="badge">Personal</span>
+          </div>
+          <select id="songbookSelect" class="select-input" onchange="selectSongbook(this.value)"></select>
+          <div id="songbookDescText" style="font-size:0.75rem; color:var(--text-muted);"></div>
+        </div>
+
         <input type="text" id="searchInput" class="search-input" placeholder="Buscá por título, autor o letra..." oninput="renderList()" />
 
         <div class="active-filter-bar" id="activeFilterBar">
@@ -1127,7 +1163,6 @@
           <button type="button" class="btn btn-outline btn-sm" style="padding:0.2rem 0.55rem; font-size:0.72rem;" onclick="clearCategoryFilter()">Limpiar</button>
         </div>
 
-        <!-- Filtro múltiple por Tiempo Litúrgico -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('liturgicalTime')">
             <span>Por tiempo litúrgico</span>
@@ -1136,7 +1171,6 @@
           <div class="filter-chips-wrap collapsed" id="group_liturgicalTime"></div>
         </div>
 
-        <!-- Filtro múltiple por Momento de la Misa -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('massMoment')">
             <span>Por momento de la misa</span>
@@ -1145,7 +1179,6 @@
           <div class="filter-chips-wrap collapsed" id="group_massMoment"></div>
         </div>
 
-        <!-- Filtro múltiple por Otros Temas / Categorías propias -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('otherTopics')">
             <span>Por otros temas</span>
@@ -1166,7 +1199,6 @@
       </div>
     </aside>
 
-    <!-- Viewer -->
     <section class="viewer" id="viewer">
       <div class="empty-state">
         <h3>Seleccioná un canto de la lista</h3>
@@ -1175,7 +1207,6 @@
     </section>
   </main>
 
-  <!-- Barra flotante inferior derecha -->
   <div class="floating-controls no-print" aria-label="Controles rápidos de lectura">
     <button type="button" class="float-btn" id="floatScrollBtn" onclick="cycleAutoScroll()" title="Auto-scroll">
       ▶
@@ -1202,6 +1233,44 @@
       <div id="chordInfoBody"></div>
       <div class="modal-footer" style="margin-top:1rem;">
         <button type="button" class="btn btn-primary btn-sm" onclick="closeChordInfoModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crear Nuevo Cancionero -->
+  <div class="modal-backdrop" id="songbookModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>Nuevo Cancionero</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeSongbookModal()">✕</button>
+      </div>
+      <form onsubmit="createNewSongbook(event)">
+        <div class="form-group">
+          <label for="newSongbookName">Nombre del cancionero *</label>
+          <input type="text" id="newSongbookName" class="form-control" required placeholder="Ej: Campamento del amor, Campamento jóvenes..." />
+        </div>
+        <div class="form-group">
+          <label for="newSongbookDesc">Descripción o propósito (opcional)</label>
+          <textarea id="newSongbookDesc" class="form-control notes-textarea" placeholder="Ej: Cantos para fogón, misas y oración del campamento..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeSongbookModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Crear Cancionero</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Compartir Cancionero (Lectura / Edición por usuario + enlace) -->
+  <div class="modal-backdrop" id="shareSongbookModal">
+    <div class="modal" style="max-width:580px;">
+      <div class="modal-header">
+        <h3>Compartir Cancionero</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeShareSongbookModal()">✕</button>
+      </div>
+      <div id="shareSongbookContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeShareSongbookModal()">Listo</button>
       </div>
     </div>
   </div>
@@ -1239,7 +1308,7 @@
 
         <div class="form-grid">
           <div class="form-group">
-            <label for="songKey">Tonalidad original (opcional)</label>
+            <label for="songKey">Tonalidad guardada (opcional)</label>
             <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, am, D, dm..." />
           </div>
           <div class="form-group">
@@ -1429,6 +1498,9 @@ sembrando tu paz y amor.`
     let activeSongSourceMode = "base";
     let baseSongs = [];
     let personalSongs = [];
+    let ownedSongbooks = [];
+    let sharedSongbooks = [];
+    let activeSongbookId = "personal_default";
     let userPlaylists = [];
     let userCustomCategories = [];
     let selectedModalCategories = new Set();
@@ -1446,6 +1518,8 @@ sembrando tu paz y amor.`
     let sheetFontRem = 1.0;
     let unsubscribeBase = null;
     let unsubscribePersonal = null;
+    let unsubscribeOwnedSongbooks = null;
+    let unsubscribeSharedSongbooks = null;
     let unsubscribePlaylists = null;
     let unsubscribeUserCats = null;
 
@@ -1494,6 +1568,248 @@ sembrando tu paz y amor.`
       document.documentElement.style.setProperty("--sheet-font-size", `${sheetFontRem}rem`);
       const label = document.getElementById("floatFontLabel");
       if (label) label.textContent = `${Math.round(sheetFontRem * 100)}%`;
+    }
+
+    function getAllAvailableSongbooks() {
+      if (!currentUser) return [];
+      const defaultBook = {
+        id: "personal_default",
+        ownerId: currentUser.uid,
+        ownerEmail: currentUser.email || "",
+        title: "Mi cancionero personal",
+        description: "Tu cancionero principal sincronizado en la nube.",
+        publicLinkEnabled: false,
+        collaborators: {}
+      };
+      const map = new Map();
+      map.set(defaultBook.id, defaultBook);
+      ownedSongbooks.forEach(sb => map.set(sb.id, sb));
+      sharedSongbooks.forEach(sb => {
+        if (!map.has(sb.id)) map.set(sb.id, sb);
+      });
+      return Array.from(map.values());
+    }
+
+    function getActiveSongbook() {
+      const all = getAllAvailableSongbooks();
+      if (all.length === 0) return null;
+      return all.find(sb => sb.id === activeSongbookId) || all[0];
+    }
+
+    function getSongbookPermission(sb) {
+      if (!currentUser || !sb) return "none";
+      if (sb.ownerId === currentUser.uid) return "owner";
+      const emailKey = (currentUser.email || "").toLowerCase();
+      const collab = sb.collaborators || {};
+      if (collab[currentUser.uid]) return collab[currentUser.uid];
+      if (emailKey && collab[emailKey]) return collab[emailKey];
+      if (sb.publicLinkEnabled) return "viewer";
+      return "none";
+    }
+
+    function selectSongbook(songbookId) {
+      activeSongbookId = songbookId || "personal_default";
+      selectedSongId = null;
+      selectedCategoryFilters.clear();
+      transposeSemitones = 0;
+      modeShift = "none";
+      renderSongbookSwitcher();
+      updateActionButtons();
+      renderCategoryFiltersUI();
+      renderList();
+      renderViewer();
+    }
+
+    function renderSongbookSwitcher() {
+      const box = document.getElementById("songbookSwitcherBox");
+      const select = document.getElementById("songbookSelect");
+      const roleBadge = document.getElementById("songbookRoleBadge");
+      const descEl = document.getElementById("songbookDescText");
+
+      if (!box || !select) return;
+
+      if (currentMode !== "personal" || !currentUser) {
+        box.style.display = "none";
+        return;
+      }
+
+      box.style.display = "flex";
+      const books = getAllAvailableSongbooks();
+      const activeBook = getActiveSongbook();
+      if (activeBook) activeSongbookId = activeBook.id;
+
+      select.innerHTML = books
+        .map(sb => {
+          const perm = getSongbookPermission(sb);
+          const tag = perm === "owner" ? "Propio" : perm === "editor" ? "Compartido • Edición" : "Compartido • Lectura";
+          return `<option value="${escapeAttribute(sb.id)}" ${sb.id === activeSongbookId ? "selected" : ""}>${escapeHtml(sb.title)} (${tag})</option>`;
+        })
+        .join("");
+
+      const perm = getSongbookPermission(activeBook);
+      if (roleBadge) {
+        roleBadge.textContent =
+          perm === "owner" ? "Propietario" : perm === "editor" ? "Puede editar" : "Solo lectura";
+      }
+      if (descEl) {
+        descEl.textContent = activeBook?.description || "";
+      }
+    }
+
+    function openSongbookModal() {
+      if (!currentUser) {
+        loginGoogle();
+        return;
+      }
+      document.getElementById("newSongbookName").value = "";
+      document.getElementById("newSongbookDesc").value = "";
+      document.getElementById("songbookModal").classList.add("open");
+    }
+
+    function closeSongbookModal() {
+      document.getElementById("songbookModal").classList.remove("open");
+    }
+
+    async function createNewSongbook(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const title = document.getElementById("newSongbookName").value.trim();
+      const description = document.getElementById("newSongbookDesc").value.trim();
+      if (!title) return;
+
+      try {
+        const ref = await db.collection("cancioneros").add({
+          title,
+          description,
+          ownerId: currentUser.uid,
+          ownerEmail: currentUser.email || "",
+          publicLinkEnabled: false,
+          collaborators: {},
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        activeSongbookId = ref.id;
+        closeSongbookModal();
+        renderSongbookSwitcher();
+      } catch (err) {
+        alert("No se pudo crear el cancionero: " + err.message);
+      }
+    }
+
+    function openShareSongbookModal() {
+      if (!currentUser) {
+        loginGoogle();
+        return;
+      }
+      const sb = getActiveSongbook();
+      if (!sb) return;
+
+      const perm = getSongbookPermission(sb);
+      const isOwner = perm === "owner";
+      const shareUrl = `${window.location.origin}${window.location.pathname}?songbook=${encodeURIComponent(sb.id)}`;
+      const collabs = Object.entries(sb.collaborators || {});
+
+      const collabRows = collabs.length
+        ? collabs
+            .map(([key, role]) => `
+              <div class="collaborator-item">
+                <div>
+                  <strong>${escapeHtml(key)}</strong>
+                  <span class="badge" style="margin-left:0.35rem;">${role === "editor" ? "Puede editar" : "Solo lectura"}</span>
+                </div>
+                ${
+                  isOwner
+                    ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeSongbookCollaborator('${escapeAttribute(sb.id)}', '${escapeAttribute(key)}')">Quitar</button>`
+                    : ""
+                }
+              </div>
+            `)
+            .join("")
+        : `<p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.4rem;">Todavía no agregaste personas con usuario.</p>`;
+
+      document.getElementById("shareSongbookContent").innerHTML = `
+        <div class="form-group">
+          <label>Cancionero: <strong>${escapeHtml(sb.title)}</strong></label>
+          <p style="font-size:0.82rem; color:var(--text-muted);">
+            Compartí el enlace para verlo o agregá el correo de otro usuario para darle acceso de <strong>Solo lectura</strong> o <strong>Puede editar</strong>.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label>Enlace directo del cancionero</label>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" class="form-control" readonly value="${escapeAttribute(shareUrl)}" id="shareSongbookUrlInput" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="navigator.clipboard?.writeText(document.getElementById('shareSongbookUrlInput').value); alert('Enlace copiado.');">Copiar</button>
+          </div>
+        </div>
+
+        ${
+          isOwner
+            ? `
+          <div class="form-group">
+            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+              <input type="checkbox" ${sb.publicLinkEnabled ? "checked" : ""} onchange="togglePublicSongbookLink('${escapeAttribute(sb.id)}', this.checked)" />
+              <span>Permitir que cualquier persona con el enlace vea este cancionero (modo lectura)</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>Agregar persona por correo de Google</label>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <input type="email" id="collabEmailInput" class="form-control" style="flex:1; min-width:200px;" placeholder="correo@ejemplo.com" />
+              <select id="collabRoleSelect" class="tone-select-sm">
+                <option value="viewer">Solo lectura</option>
+                <option value="editor">Puede editar</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="addSongbookCollaborator('${escapeAttribute(sb.id)}')">+ Invitar</button>
+            </div>
+          </div>
+        `
+            : `<p style="font-size:0.8rem; color:var(--text-muted);">Solo el propietario del cancionero puede cambiar permisos.</p>`
+        }
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Personas con acceso</label>
+          ${collabRows}
+        </div>
+      `;
+
+      document.getElementById("shareSongbookModal").classList.add("open");
+    }
+
+    function closeShareSongbookModal() {
+      document.getElementById("shareSongbookModal").classList.remove("open");
+    }
+
+    async function togglePublicSongbookLink(sbId, enabled) {
+      if (sbId === "personal_default") return;
+      await db.collection("cancioneros").doc(sbId).update({ publicLinkEnabled: !!enabled });
+      openShareSongbookModal();
+    }
+
+    async function addSongbookCollaborator(sbId) {
+      const emailEl = document.getElementById("collabEmailInput");
+      const roleEl = document.getElementById("collabRoleSelect");
+      const email = (emailEl?.value || "").trim().toLowerCase();
+      const role = roleEl?.value || "viewer";
+      if (!email) return;
+
+      if (sbId === "personal_default") {
+        alert("Creá un cancionero propio (ej: 'Campamento jóvenes') para compartirlo con otros usuarios.");
+        return;
+      }
+
+      await db.collection("cancioneros").doc(sbId).update({
+        [`collaborators.${email}`]: role
+      });
+      openShareSongbookModal();
+    }
+
+    async function removeSongbookCollaborator(sbId, key) {
+      if (sbId === "personal_default") return;
+      await db.collection("cancioneros").doc(sbId).update({
+        [`collaborators.${key}`]: firebase.firestore.FieldValue.delete()
+      });
+      openShareSongbookModal();
     }
 
     function getSongCategories(song) {
@@ -1596,6 +1912,12 @@ sembrando tu paz y amor.`
     function initUI() {
       applyTheme(localStorage.getItem("cancionero_theme") || "light");
 
+      const urlParams = new URLSearchParams(window.location.search);
+      const sbParam = urlParams.get("songbook");
+      if (sbParam) {
+        activeSongbookId = sbParam;
+      }
+
       const alphaBar = document.getElementById("alphaBar");
       const letters = ["TODAS", ..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("")];
       letters.forEach(l => {
@@ -1645,6 +1967,7 @@ sembrando tu paz y amor.`
           </div>
           <button type="button" class="btn btn-light btn-sm" onclick="logoutGoogle()">Salir</button>
         `;
+        listenSongbooks(user);
         listenPersonalSongs(user.uid);
         listenUserPlaylists(user.uid);
         listenUserCustomCategories(user.uid);
@@ -1656,20 +1979,51 @@ sembrando tu paz y amor.`
           </button>
         `;
         if (unsubscribePersonal) unsubscribePersonal();
+        if (unsubscribeOwnedSongbooks) unsubscribeOwnedSongbooks();
+        if (unsubscribeSharedSongbooks) unsubscribeSharedSongbooks();
         if (unsubscribePlaylists) unsubscribePlaylists();
         if (unsubscribeUserCats) unsubscribeUserCats();
         personalSongs = [];
+        ownedSongbooks = [];
+        sharedSongbooks = [];
         userPlaylists = [];
         userCustomCategories = [];
         if (currentMode === "personal" || currentMode === "playlists") {
           switchMode("base");
         }
       }
+      renderSongbookSwitcher();
       updateActionButtons();
       renderCategoryFiltersUI();
       renderSidebarByMode();
       renderViewer();
     });
+
+    function listenSongbooks(user) {
+      if (unsubscribeOwnedSongbooks) unsubscribeOwnedSongbooks();
+      if (unsubscribeSharedSongbooks) unsubscribeSharedSongbooks();
+
+      unsubscribeOwnedSongbooks = db
+        .collection("cancioneros")
+        .where("ownerId", "==", user.uid)
+        .onSnapshot(snap => {
+          ownedSongbooks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderSongbookSwitcher();
+          updateActionButtons();
+        });
+
+      const emailKey = (user.email || "").toLowerCase();
+      if (emailKey) {
+        unsubscribeSharedSongbooks = db
+          .collection("cancioneros")
+          .where(`collaborators.${emailKey}`, "in", ["viewer", "editor"])
+          .onSnapshot(snap => {
+            sharedSongbooks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderSongbookSwitcher();
+            updateActionButtons();
+          });
+      }
+    }
 
     function listenBaseSongs() {
       unsubscribeBase = db.collection("canciones_base").orderBy("title").onSnapshot(
@@ -1782,6 +2136,7 @@ sembrando tu paz y amor.`
         document.getElementById("alphaBar").style.display = mode === "playlists" ? "none" : "flex";
       }
 
+      renderSongbookSwitcher();
       updateActionButtons();
       renderCategoryFiltersUI();
       renderSidebarByMode();
@@ -1801,27 +2156,36 @@ sembrando tu paz y amor.`
     }
 
     function canEditCurrentMode() {
-      if (currentMode === "personal" || currentMode === "playlists") return !!currentUser;
+      if (currentMode === "playlists") return !!currentUser;
       if (currentMode === "base") return isAdmin();
+      if (currentMode === "personal") {
+        const perm = getSongbookPermission(getActiveSongbook());
+        return perm === "owner" || perm === "editor";
+      }
       return false;
     }
 
     function updateActionButtons() {
       const btnNewSong = document.getElementById("btnNewSong");
+      const btnNewSongbook = document.getElementById("btnNewSongbook");
+      const btnShareSongbook = document.getElementById("btnShareSongbook");
       const btnNewPlaylist = document.getElementById("btnNewPlaylist");
       const btnSeed = document.getElementById("btnSeed");
       const btnExport = document.getElementById("btnExportJson");
       const btnImport = document.getElementById("btnImportJson");
       const activeList = currentMode === "base" ? baseSongs : personalSongs;
 
+      const isPersonalTab = currentMode === "personal";
       const isPlaylistTab = currentMode === "playlists";
       const isFeedbackTab = currentMode === "feedback";
 
+      btnNewSongbook.style.display = isPersonalTab && currentUser ? "inline-flex" : "none";
+      btnShareSongbook.style.display = isPersonalTab && currentUser ? "inline-flex" : "none";
       btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
       btnNewSong.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
       btnSeed.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
       btnExport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
-      btnImport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
+      btnImport.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
     }
 
     function renderList() {
@@ -2020,7 +2384,13 @@ sembrando tu paz y amor.`
       return baseSongs.find(s => s.id === songId) || personalSongs.find(s => s.id === songId);
     }
 
-    async function addSpecificSongToPlaylist(songId, srcMode, playlistId) {
+    function getCurrentTransposedToneString(song) {
+      const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
+      const sharpNote = NOTES_SHARP[currentIdx];
+      return targetIsMinor ? sharpNote.toLowerCase() + "m" : sharpNote.toUpperCase();
+    }
+
+    async function addSpecificSongToPlaylist(songId, srcMode, playlistId, customToneOverride = "", customNotesOverride = null) {
       if (!currentUser) {
         loginGoogle();
         return;
@@ -2033,8 +2403,17 @@ sembrando tu paz y amor.`
       const pl = userPlaylists.find(p => p.id === playlistId);
       if (!pl) return;
 
+      const song = findSongByRef(songId, srcMode);
+      const chosenKey = customToneOverride || (song ? getCurrentTransposedToneString(song) : "");
+      const chosenLongNotes = customNotesOverride !== null ? customNotesOverride : (song?.longNotes || "");
+
       const currentItems = Array.isArray(pl.items) ? [...pl.items] : [];
-      currentItems.push({ songId, source: srcMode });
+      currentItems.push({
+        songId,
+        source: srcMode,
+        savedKey: chosenKey,
+        savedLongNotes: chosenLongNotes
+      });
 
       try {
         await db
@@ -2046,7 +2425,7 @@ sembrando tu paz y amor.`
             items: currentItems,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-        alert(`Canción sumada al apartado "${pl.title}".`);
+        alert(`Canción sumada al apartado "${pl.title}" en tono ${chosenKey || "base"}.`);
       } catch (err) {
         alert("No se pudo sumar la canción al apartado: " + err.message);
       }
@@ -2135,6 +2514,9 @@ sembrando tu paz y amor.`
               const author = song ? song.author || "Tradicional" : "";
               const cats = song ? getSongCategories(song) : [];
               const badges = cats.map(c => `<span class="badge">${escapeHtml(c)}</span>`).join("");
+              const savedToneBadge = item.savedKey
+                ? `<span class="badge badge-audio">Tono: ${escapeHtml(item.savedKey)}</span>`
+                : "";
 
               return `
                 <div class="playlist-song-row">
@@ -2143,7 +2525,7 @@ sembrando tu paz y amor.`
                     <div>
                       <div style="font-weight:700; color:var(--primary);">${escapeHtml(title)}</div>
                       <div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(author)}</div>
-                      <div class="badges-wrap" style="margin-top:0.25rem;">${badges}</div>
+                      <div class="badges-wrap" style="margin-top:0.25rem;">${badges}${savedToneBadge}</div>
                     </div>
                   </div>
                   <div style="display:flex; gap:0.35rem; align-items:center;">
@@ -2185,7 +2567,7 @@ sembrando tu paz y amor.`
         <div class="add-to-playlist-bar">
           <select id="addSongSelect" class="select-input" style="flex:1; min-width:220px;">
             <option value="">Seleccioná una canción para sumar a este apartado...</option>
-            ${personalOpts ? `<optgroup label="Mi Cancionero Personal">${personalOpts}</optgroup>` : ""}
+            ${personalOpts ? `<optgroup label="Mis Cancioneros">${personalOpts}</optgroup>` : ""}
             ${baseOpts ? `<optgroup label="Catálogo Base Litúrgico">${baseOpts}</optgroup>` : ""}
           </select>
           <button type="button" class="btn btn-primary btn-sm" onclick="addSongToCurrentPlaylist()">+ Sumar al apartado</button>
@@ -2330,10 +2712,16 @@ sembrando tu paz y amor.`
       window.location.href = mailtoUrl;
     }
 
-    async function saveInlineNote(songId, srcMode) {
+    async function saveCurrentToneAndNotes(songId, srcMode) {
+      const song = getActiveSongObject();
+      if (!song) return;
+
       const textarea = document.getElementById("inlineSongNoteInput");
-      if (!textarea) return;
-      const updatedNote = textarea.value;
+      const updatedNote = textarea ? textarea.value : (song.longNotes || "");
+      const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
+      const newKey = targetIsMinor
+        ? NOTES_SHARP[currentIdx].toLowerCase() + "m"
+        : NOTES_SHARP[currentIdx].toUpperCase();
 
       const isPersonal = srcMode === "personal";
       if (isPersonal && !currentUser) {
@@ -2341,7 +2729,7 @@ sembrando tu paz y amor.`
         return;
       }
       if (!isPersonal && !isAdmin()) {
-        alert("Solo la cuenta administradora puede editar notas en el Catálogo Base; podés copiar la canción a tu Cancionero Personal para guardar tus propias notas.");
+        alert("Solo la cuenta administradora puede modificar el Catálogo Base; usá '+ Copiar a mi cancionero' para guardar este tono y tus notas en tu cancionero.");
         return;
       }
 
@@ -2351,19 +2739,24 @@ sembrando tu paz y amor.`
           : db.collection("canciones_base");
 
         await col.doc(songId).update({
+          key: newKey,
           longNotes: updatedNote,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
+        transposeSemitones = 0;
+        modeShift = "none";
+
         const statusEl = document.getElementById("inlineNoteStatus");
         if (statusEl) {
-          statusEl.textContent = "✓ Nota guardada";
+          statusEl.textContent = `✓ Guardado en tono ${newKey} con tus notas`;
           setTimeout(() => {
             if (statusEl) statusEl.textContent = "";
-          }, 2500);
+          }, 3000);
         }
+        renderViewer();
       } catch (err) {
-        alert("No se pudo guardar la nota: " + err.message);
+        alert("No se pudo guardar el tono y las notas: " + err.message);
       }
     }
 
@@ -2792,7 +3185,7 @@ sembrando tu paz y amor.`
     }
 
     function formatSemitoneLabel(semitones) {
-      if (semitones === 0 && modeShift === "none") return "Base";
+      if (semitones === 0 && modeShift === "none") return "Guardado";
       const tones = semitones / 2;
       const sign = semitones > 0 ? "+" : "";
       const modeTag = modeShift === "toMajor" ? " • May" : modeShift === "toMinor" ? " • men" : "";
@@ -2935,7 +3328,7 @@ sembrando tu paz y amor.`
       if (!song) {
         viewer.innerHTML = `
           <div class="empty-state">
-            <h3>${currentMode === "base" ? "Catálogo Base Litúrgico" : "Mi Cancionero Personal"}</h3>
+            <h3>${currentMode === "base" ? "Catálogo Base Litúrgico" : "Mis Cancioneros"}</h3>
             <p style="margin-top:0.65rem;">Seleccioná una canción del listado izquierdo para ver su letra y acordes.</p>
           </div>
         `;
@@ -2950,6 +3343,8 @@ sembrando tu paz y amor.`
           ? `<button type="button" class="btn btn-outline btn-sm" onclick="selectedSongId=null; renderPlaylistViewer();">← Volver al apartado</button>`
           : "";
 
+      const activeToneStr = getCurrentTransposedToneString(song);
+
       const addToPlaylistWidget = currentUser
         ? userPlaylists.length > 0
           ? `
@@ -2958,7 +3353,7 @@ sembrando tu paz y amor.`
                 <option value="">Sumar a apartado...</option>
                 ${userPlaylists.map(pl => `<option value="${escapeAttribute(pl.id)}">📋 ${escapeHtml(pl.title)}</option>`).join("")}
               </select>
-              <button type="button" class="btn btn-primary btn-sm" onclick="addSpecificSongToPlaylist('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}', document.getElementById('quickPlaylistSelect_${escapeAttribute(song.id)}').value)">+ Sumar</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="addSpecificSongToPlaylist('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}', document.getElementById('quickPlaylistSelect_${escapeAttribute(song.id)}').value, '${escapeAttribute(activeToneStr)}', document.getElementById('inlineSongNoteInput')?.value ?? null)">+ Sumar</button>
             </span>
           `
           : `<button type="button" class="btn btn-outline btn-sm" onclick="switchMode('playlists'); setTimeout(openPlaylistModal, 80);">+ Crear apartado</button>`
@@ -2975,7 +3370,7 @@ sembrando tu paz y amor.`
       const mediaHtml = buildSongMediaHtml(song);
 
       const canSaveInlineNote =
-        (effectiveSrcMode === "personal" && !!currentUser) ||
+        (effectiveSrcMode === "personal" && canEditCurrentMode()) ||
         (effectiveSrcMode === "base" && isAdmin());
 
       const inlineNotesHtml = `
@@ -2988,8 +3383,8 @@ sembrando tu paz y amor.`
           <div class="inline-note-actions">
             ${
               canSaveInlineNote
-                ? `<button type="button" class="btn btn-primary btn-sm" onclick="saveInlineNote('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}')">Guardar nota</button>`
-                : `<span style="font-size:0.78rem; color:var(--text-muted);">${currentUser ? "Copiá la canción a tu Cancionero Personal para guardar notas propias." : "Iniciá sesión con Google para editar notas."}</span>`
+                ? `<button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentToneAndNotes('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}')">Guardar tono (${escapeHtml(activeToneStr)}) y notas</button>`
+                : `<span style="font-size:0.78rem; color:var(--text-muted);">${currentUser ? "Usá '+ Copiar a mi cancionero' para guardar este tono y tus notas en tu cancionero." : "Iniciá sesión con Google para editar."}</span>`
             }
           </div>
         </div>
@@ -3004,7 +3399,7 @@ sembrando tu paz y amor.`
             <div class="viewer-subtitle">
               <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
               <div class="badges-wrap">${badgesHtml}</div>
-              ${song.key ? `<span><strong>Tono base:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
+              ${song.key ? `<span><strong>Tono guardado:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
               ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
             </div>
           </div>
@@ -3036,7 +3431,7 @@ sembrando tu paz y amor.`
             </select>
             <button type="button" class="btn btn-outline btn-sm" title="Bajar 1 tono entero" onclick="changeTranspose(-2)">-1</button>
             <button type="button" class="btn btn-outline btn-sm" title="Bajar medio tono" onclick="changeTranspose(-1)">-½</button>
-            <strong style="min-width:68px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
+            <strong style="min-width:74px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
             <button type="button" class="btn btn-outline btn-sm" title="Subir medio tono" onclick="changeTranspose(1)">+½</button>
             <button type="button" class="btn btn-outline btn-sm" title="Subir 1 tono entero" onclick="changeTranspose(2)">+1</button>
             ${
@@ -3251,6 +3646,10 @@ sembrando tu paz y amor.`
     }
 
     function openModal(id = null) {
+      if (!canEditCurrentMode()) {
+        alert("No tenés permiso para agregar o editar canciones en este apartado.");
+        return;
+      }
       const modal = document.getElementById("songModal");
       const form = document.getElementById("songForm");
       form.reset();
@@ -3280,7 +3679,7 @@ sembrando tu paz y amor.`
         }
       } else {
         document.getElementById("modalTitle").textContent =
-          currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Mi Cancionero)";
+          currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Cancionero)";
         document.getElementById("songId").value = "";
         selectedModalCategories = new Set();
         modalAudioSrc = "";
@@ -3359,12 +3758,16 @@ sembrando tu paz y amor.`
       const song = baseSongs.find(s => s.id === id);
       if (!song) return;
 
+      const activeToneStr = getCurrentTransposedToneString(song);
+      const liveNoteVal = document.getElementById("inlineSongNoteInput")?.value ?? (song.longNotes || "");
+
       try {
         const { id: _oldId, ...rest } = song;
         const cats = getSongCategories(song);
         rest.category = cats[0];
         rest.categories = cats;
-        rest.longNotes = song.longNotes || "";
+        rest.key = activeToneStr || song.key || "";
+        rest.longNotes = liveNoteVal;
         rest.youtubeUrl = song.youtubeUrl || "";
         rest.spotifyUrl = song.spotifyUrl || "";
         rest.audioSrc = song.audioSrc || "";
@@ -3377,7 +3780,7 @@ sembrando tu paz y amor.`
           .collection("canciones")
           .add(rest);
 
-        alert(`"${song.title}" se copió a Mi Cancionero Personal.`);
+        alert(`"${song.title}" se copió a tu cancionero en tono ${rest.key || "base"}.`);
         switchMode("personal");
         selectedSongId = docRef.id;
         renderViewer();
@@ -3439,7 +3842,7 @@ sembrando tu paz y amor.`
       if (!file) return;
 
       if (!canEditCurrentMode()) {
-        alert("Iniciá sesión con Google y entrá en 'Mi Cancionero Personal' para importar tus canciones.");
+        alert("Solo podés importar en tu cancionero (o en el Catálogo Base si sos administradora).");
         event.target.value = "";
         return;
       }
