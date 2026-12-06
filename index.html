@@ -262,8 +262,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: 540px;
-      max-height: calc(100vh - 135px);
+      min-height: 780px;
     }
 
     .sidebar-controls {
@@ -273,8 +272,6 @@
       display: flex;
       flex-direction: column;
       gap: 0.45rem;
-      overflow-y: auto;
-      max-height: 52%;
       flex-shrink: 0;
     }
 
@@ -289,7 +286,7 @@
       width: 100%;
       border: none;
       background: #f8f9fa;
-      padding: 0.42rem 0.65rem;
+      padding: 0.4rem 0.65rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -305,10 +302,10 @@
     }
 
     .filter-chips-wrap {
-      padding: 0.45rem 0.6rem;
+      padding: 0.4rem 0.6rem;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.3rem;
+      gap: 0.28rem;
     }
 
     .filter-chips-wrap.collapsed {
@@ -320,7 +317,7 @@
       background: #ffffff;
       color: var(--text-main);
       border-radius: 999px;
-      padding: 0.16rem 0.5rem;
+      padding: 0.14rem 0.48rem;
       font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
@@ -353,7 +350,7 @@
 
     .search-input, .select-input, .form-control {
       width: 100%;
-      padding: 0.52rem 0.72rem;
+      padding: 0.5rem 0.7rem;
       border: 1px solid var(--border);
       border-radius: 7px;
       font-size: 0.86rem;
@@ -383,7 +380,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 2px;
-      padding: 0.42rem 0.65rem;
+      padding: 0.4rem 0.6rem;
       border-bottom: 1px solid var(--border);
       background: #ffffff;
       justify-content: center;
@@ -393,7 +390,7 @@
     .alpha-btn {
       border: none;
       background: transparent;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       color: var(--text-muted);
       padding: 2px 5px;
@@ -409,11 +406,12 @@
     .song-list {
       overflow-y: auto;
       flex: 1 1 auto;
-      min-height: 190px;
+      min-height: 460px;
+      max-height: 720px;
     }
 
     .song-item {
-      padding: 0.75rem 0.95rem;
+      padding: 0.58rem 0.85rem;
       border-bottom: 1px solid var(--bg-subtle);
       cursor: pointer;
       transition: background 0.12s;
@@ -430,31 +428,31 @@
 
     .song-item-title {
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--text-main);
     }
 
     .song-item-meta {
       display: flex;
       flex-direction: column;
-      gap: 0.3rem;
-      margin-top: 0.25rem;
-      font-size: 0.76rem;
+      gap: 0.22rem;
+      margin-top: 0.18rem;
+      font-size: 0.74rem;
       color: var(--text-muted);
     }
 
     .badges-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.28rem;
+      gap: 0.25rem;
       align-items: center;
     }
 
     .badge {
       display: inline-block;
-      padding: 0.14rem 0.5rem;
+      padding: 0.1rem 0.45rem;
       border-radius: 999px;
-      font-size: 0.71rem;
+      font-size: 0.69rem;
       font-weight: 600;
       background: #fef3c7;
       color: #92400e;
@@ -1166,7 +1164,6 @@ no has buscado ni a sabios ni a ricos..."></textarea>
       "Varias"
     ];
 
-    // Equivalencias para que Cordero, Salmo, Aleluya y Salida sumen y filtren también sus variantes sin repetirlas abajo
     const CATEGORY_ALIASES = {
       "Cordero": ["Cordero", "Cordero / Paz"],
       "Salmo": ["Salmo", "Salmo / Meditación"],
