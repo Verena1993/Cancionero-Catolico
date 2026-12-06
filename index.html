@@ -201,6 +201,55 @@
       border-radius: 8px;
     }
 
+    /* Dropdown menú en "+ Nueva Canción" */
+    .dropdown-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .dropdown-menu-panel {
+      position: absolute;
+      top: calc(100% + 0.4rem);
+      left: 0;
+      min-width: 235px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 0.35rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.2rem;
+      z-index: 90;
+    }
+
+    .dropdown-menu-panel.open {
+      display: flex;
+    }
+
+    .dropdown-item-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-align: left;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .dropdown-item-btn:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
     .user-pill {
       display: inline-flex;
       align-items: center;
@@ -1167,23 +1216,33 @@
         <button type="button" class="btn btn-primary btn-sm" id="btnNewPlaylist" onclick="openPlaylistModal()" style="display:none;">
           + Nuevo Apartado
         </button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnNewSong" onclick="openModal()" style="display:none;">
-          + Nueva Canción
-        </button>
-        <label class="btn btn-outline btn-sm" id="btnPhotoSong" style="margin:0; display:none;" title="Agregar canción desde una foto o captura de pantalla">
-          📷 Desde foto / captura
-          <input type="file" id="songPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
-        </label>
+
+        <div class="dropdown-wrap" id="newSongDropdownWrap" style="display:none;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnNewSong" onclick="toggleNewSongMenu(event)">
+            + Nueva Canción ▾
+          </button>
+          <div class="dropdown-menu-panel" id="newSongMenu">
+            <button type="button" class="dropdown-item-btn" onclick="openModal(); closeNewSongMenu();">
+              ✍️ Escribir manualmente
+            </button>
+            <button type="button" class="dropdown-item-btn" onclick="closeNewSongMenu(); triggerPhotoFilePicker();">
+              📷 Desde captura / foto
+            </button>
+            <button type="button" class="dropdown-item-btn" id="menuImportJsonBtn" style="display:none;" onclick="closeNewSongMenu(); triggerImportJsonPicker();">
+              ⬆ Importar .json
+            </button>
+          </div>
+        </div>
+
+        <input type="file" id="songPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJson(event)" />
+
         <button type="button" class="btn btn-outline btn-sm" id="btnSeed" onclick="seedInitialSongs()" style="display:none;">
           ✨ Cargar cantos iniciales
         </button>
         <button type="button" class="btn btn-outline btn-sm" id="btnExportJson" onclick="exportJson()" style="display:none;">
           ⬇ Exportar .json
         </button>
-        <label class="btn btn-outline btn-sm" id="btnImportJson" style="margin:0; display:none;">
-          ⬆ Importar .json
-          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJson(event)" />
-        </label>
       </div>
     </div>
   </div>
@@ -1284,10 +1343,9 @@
           Seleccioná una foto o captura de pantalla con la letra y los acordes...
         </p>
         <div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center;">
-          <label class="btn btn-primary btn-sm" style="margin:0;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="triggerPhotoFilePicker()">
             Elegir foto o captura
-            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
-          </label>
+          </button>
           <button type="button" class="btn btn-outline btn-sm" id="btnReRunCroppedOcr" style="display:none;" onclick="runOcrOnSelectedRegion()">
             ✂️ Leer solo recuadro marcado
           </button>
@@ -1613,6 +1671,34 @@ sembrando tu paz y amor.`
     let cropStartPoint = { x: 0, y: 0 };
     let cropRectPercent = null;
     let lastExtractedAuthor = "";
+
+    function toggleNewSongMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById("newSongMenu");
+      if (menu) menu.classList.toggle("open");
+    }
+
+    function closeNewSongMenu() {
+      const menu = document.getElementById("newSongMenu");
+      if (menu) menu.classList.remove("open");
+    }
+
+    function triggerPhotoFilePicker() {
+      const input = document.getElementById("songPhotoInput");
+      if (input) input.click();
+    }
+
+    function triggerImportJsonPicker() {
+      const input = document.getElementById("importFile");
+      if (input) input.click();
+    }
+
+    document.addEventListener("click", e => {
+      const wrap = document.getElementById("newSongDropdownWrap");
+      if (wrap && !wrap.contains(e.target)) {
+        closeNewSongMenu();
+      }
+    });
 
     function persistNavigationState() {
       try {
@@ -2325,14 +2411,13 @@ sembrando tu paz y amor.`
     }
 
     function updateActionButtons() {
-      const btnNewSong = document.getElementById("btnNewSong");
-      const btnPhotoSong = document.getElementById("btnPhotoSong");
+      const newSongDropdownWrap = document.getElementById("newSongDropdownWrap");
+      const menuImportJsonBtn = document.getElementById("menuImportJsonBtn");
       const btnNewSongbook = document.getElementById("btnNewSongbook");
       const btnShareSongbook = document.getElementById("btnShareSongbook");
       const btnNewPlaylist = document.getElementById("btnNewPlaylist");
       const btnSeed = document.getElementById("btnSeed");
       const btnExport = document.getElementById("btnExportJson");
-      const btnImport = document.getElementById("btnImportJson");
       const activeList = currentMode === "base" ? baseSongs : getScopedPersonalSongs();
 
       const isPersonalTab = currentMode === "personal";
@@ -2342,11 +2427,10 @@ sembrando tu paz y amor.`
       btnNewSongbook.style.display = isPersonalTab && currentUser ? "inline-flex" : "none";
       btnShareSongbook.style.display = isPersonalTab && currentUser ? "inline-flex" : "none";
       btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
-      btnNewSong.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
-      btnPhotoSong.style.display = isPersonalTab && canEditCurrentMode() ? "inline-flex" : "none";
+      newSongDropdownWrap.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
+      menuImportJsonBtn.style.display = isAdmin() && canEditCurrentMode() ? "flex" : "none";
       btnSeed.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
       btnExport.style.display = isAdmin() && !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
-      btnImport.style.display = isAdmin() && !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
     }
 
     function closePhotoConvertModal() {
