@@ -262,16 +262,20 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 145px);
+      min-height: 540px;
+      max-height: calc(100vh - 135px);
     }
 
     .sidebar-controls {
-      padding: 0.9rem;
+      padding: 0.75rem 0.85rem;
       border-bottom: 1px solid var(--border);
       background: var(--bg-subtle);
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.45rem;
+      overflow-y: auto;
+      max-height: 55%;
+      flex-shrink: 0;
     }
 
     .filter-section {
@@ -383,6 +387,7 @@
       border-bottom: 1px solid var(--border);
       background: #ffffff;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .alpha-btn {
@@ -403,7 +408,8 @@
 
     .song-list {
       overflow-y: auto;
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 180px;
     }
 
     .song-item {
@@ -623,7 +629,7 @@
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       padding: 1.5rem 2rem;
-      min-height: 520px;
+      min-height: 540px;
     }
 
     .viewer-header {
@@ -942,18 +948,18 @@
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('liturgicalTime')">
             <span>Por tiempo litúrgico</span>
-            <span id="icon_liturgicalTime">−</span>
+            <span id="icon_liturgicalTime">+</span>
           </button>
-          <div class="filter-chips-wrap" id="group_liturgicalTime"></div>
+          <div class="filter-chips-wrap collapsed" id="group_liturgicalTime"></div>
         </div>
 
         <!-- Filtro múltiple por Momento de la Misa -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('massMoment')">
             <span>Por momento de la misa</span>
-            <span id="icon_massMoment">−</span>
+            <span id="icon_massMoment">+</span>
           </button>
-          <div class="filter-chips-wrap" id="group_massMoment"></div>
+          <div class="filter-chips-wrap collapsed" id="group_massMoment"></div>
         </div>
 
         <!-- Filtro múltiple por Otros Temas / Categorías propias -->
@@ -1190,7 +1196,7 @@ sembrando tu paz y amor.`
     ];
 
     let currentUser = null;
-    let currentMode = "base"; // 'base', 'personal', 'playlists', 'feedback'
+    let currentMode = "base";
     let activeSongSourceMode = "base";
     let baseSongs = [];
     let personalSongs = [];
@@ -1201,7 +1207,7 @@ sembrando tu paz y amor.`
     let modalAudioName = "";
     let selectedSongId = null;
     let selectedPlaylistId = null;
-    let selectedCategoryFilters = new Set(); // Selección múltiple de filtros activos
+    let selectedCategoryFilters = new Set();
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
     let modeShift = "none";
