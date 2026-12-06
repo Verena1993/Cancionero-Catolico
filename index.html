@@ -108,6 +108,7 @@
       border: 1px solid transparent;
       transition: all 0.15s ease;
       font-family: inherit;
+      text-decoration: none;
     }
 
     .btn-light {
@@ -133,6 +134,14 @@
     }
     .btn-primary:hover {
       background: var(--primary-hover);
+    }
+
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+    }
+    .btn-whatsapp:hover {
+      background: #15803d;
     }
 
     .btn-outline {
@@ -231,6 +240,11 @@
       grid-template-columns: 350px 1fr;
       gap: 1.25rem;
       align-items: start;
+    }
+
+    .container.single-col {
+      grid-template-columns: 1fr;
+      max-width: 820px;
     }
 
     @media (max-width: 920px) {
@@ -609,7 +623,20 @@
     .chord-line {
       color: var(--chord-color);
       font-weight: 700;
-      user-select: none;
+    }
+
+    .chord-clickable {
+      display: inline-block;
+      padding: 0 2px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .chord-clickable:hover {
+      background: #fef3c7;
+      color: #5c1f0a;
+      text-decoration: underline;
     }
 
     .lyric-line {
@@ -635,6 +662,27 @@
       text-align: center;
       padding: 3.5rem 1.5rem;
       color: var(--text-muted);
+    }
+
+    /* Chord Breakdown Box */
+    .chord-detail-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    .chord-notes-pill {
+      display: inline-block;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      margin: 0.25rem 0.25rem 0.25rem 0;
+      font-size: 0.88rem;
     }
 
     /* Modal */
@@ -780,6 +828,9 @@
         <button class="tab-btn" id="tabPlaylists" onclick="switchMode('playlists')">
           📋 Repertorios / Celebraciones
         </button>
+        <button class="tab-btn" id="tabFeedback" onclick="switchMode('feedback')">
+          💬 Recomendaciones
+        </button>
       </div>
 
       <div class="toolbar-right">
@@ -803,9 +854,9 @@
     </div>
   </div>
 
-  <main class="container">
+  <main class="container" id="mainContainer">
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebarPanel">
       <div class="sidebar-controls" id="songSidebarControls">
         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por título, autor o letra..." oninput="renderList()" />
         <select id="categoryFilter" class="select-input" onchange="renderList()"></select>
@@ -830,6 +881,20 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal Formación de Acorde -->
+  <div class="modal-backdrop" id="chordInfoModal" onclick="if(event.target===this) closeChordInfoModal();">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 id="chordInfoTitle">Formación de Acorde</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeChordInfoModal()">✕</button>
+      </div>
+      <div id="chordInfoBody"></div>
+      <div class="modal-footer" style="margin-top:1rem;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeChordInfoModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Crear / Editar Canción -->
   <div class="modal-backdrop" id="songModal">
@@ -953,6 +1018,7 @@ no has buscado ni a sabios ni a ricos..."></textarea>
     };
 
     const ADMIN_EMAIL = "vereguglielmone@gmail.com";
+    const WHATSAPP_NUMBER = "5493493665525";
 
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
@@ -1006,7 +1072,7 @@ sembrando tu paz y amor.`
     ];
 
     let currentUser = null;
-    let currentMode = "base";
+    let currentMode = "base"; // 'base', 'personal', 'playlists', 'feedback'
     let activeSongSourceMode = "base";
     let baseSongs = [];
     let personalSongs = [];
@@ -1211,10 +1277,21 @@ sembrando tu paz y amor.`
       document.getElementById("tabBase").classList.toggle("active", mode === "base");
       document.getElementById("tabPersonal").classList.toggle("active", mode === "personal");
       document.getElementById("tabPlaylists").classList.toggle("active", mode === "playlists");
+      document.getElementById("tabFeedback").classList.toggle("active", mode === "feedback");
 
-      document.getElementById("songSidebarControls").style.display = mode === "playlists" ? "none" : "flex";
-      document.getElementById("playlistSidebarControls").style.display = mode === "playlists" ? "flex" : "none";
-      document.getElementById("alphaBar").style.display = mode === "playlists" ? "none" : "flex";
+      const containerEl = document.getElementById("mainContainer");
+      const sidebarEl = document.getElementById("sidebarPanel");
+
+      if (mode === "feedback") {
+        sidebarEl.style.display = "none";
+        containerEl.classList.add("single-col");
+      } else {
+        sidebarEl.style.display = "flex";
+        containerEl.classList.remove("single-col");
+        document.getElementById("songSidebarControls").style.display = mode === "playlists" ? "none" : "flex";
+        document.getElementById("playlistSidebarControls").style.display = mode === "playlists" ? "flex" : "none";
+        document.getElementById("alphaBar").style.display = mode === "playlists" ? "none" : "flex";
+      }
 
       updateActionButtons();
       updateCategoryDropdown();
@@ -1225,7 +1302,7 @@ sembrando tu paz y amor.`
     function renderSidebarByMode() {
       if (currentMode === "playlists") {
         renderPlaylistList();
-      } else {
+      } else if (currentMode !== "feedback") {
         renderList();
       }
     }
@@ -1249,11 +1326,13 @@ sembrando tu paz y amor.`
       const activeList = currentMode === "base" ? baseSongs : personalSongs;
 
       const isPlaylistTab = currentMode === "playlists";
+      const isFeedbackTab = currentMode === "feedback";
+
       btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
-      btnNewSong.style.display = !isPlaylistTab && canEditCurrentMode() ? "inline-flex" : "none";
-      btnSeed.style.display = !isPlaylistTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
-      btnExport.style.display = isPlaylistTab ? "none" : "inline-flex";
-      btnImport.style.display = isPlaylistTab ? "none" : "inline-flex";
+      btnNewSong.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
+      btnSeed.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
+      btnExport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
+      btnImport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
     }
 
     function updateCategoryDropdown() {
@@ -1475,7 +1554,6 @@ sembrando tu paz y amor.`
       return baseSongs.find(s => s.id === songId) || personalSongs.find(s => s.id === songId);
     }
 
-    // Sumar una canción específica a un apartado elegido
     async function addSpecificSongToPlaylist(songId, srcMode, playlistId) {
       if (!currentUser) {
         loginGoogle();
@@ -1651,6 +1729,84 @@ sembrando tu paz y amor.`
       `;
     }
 
+    // Apartado de Recomendaciones y Mensajes (Correo o WhatsApp)
+    function buildFeedbackMessageText() {
+      const sender = (document.getElementById("fbName")?.value || "").trim();
+      const topic = (document.getElementById("fbTopic")?.value || "").trim();
+      const msg = (document.getElementById("fbMessage")?.value || "").trim();
+      const lines = ["Hola Verena, te dejo una recomendación para el Cancionero Católico:"];
+      if (sender) lines.push(`• De: ${sender}`);
+      if (topic) lines.push(`• Canto / Tema: ${topic}`);
+      if (msg) lines.push(`• Mensaje: ${msg}`);
+      return lines.join("\n");
+    }
+
+    function sendFeedbackViaWhatsApp(e) {
+      e.preventDefault();
+      const msg = (document.getElementById("fbMessage")?.value || "").trim();
+      if (!msg) {
+        alert("Escribí tu recomendación o mensaje antes de enviar.");
+        return;
+      }
+      const text = encodeURIComponent(buildFeedbackMessageText());
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank", "noopener,noreferrer");
+    }
+
+    function sendFeedbackViaEmail() {
+      const msg = (document.getElementById("fbMessage")?.value || "").trim();
+      if (!msg) {
+        alert("Escribí tu recomendación o mensaje antes de enviar.");
+        return;
+      }
+      const topic = (document.getElementById("fbTopic")?.value || "").trim();
+      const subject = encodeURIComponent(
+        topic ? `Recomendación Cancionero: ${topic}` : "Recomendación para el Cancionero Católico"
+      );
+      const body = encodeURIComponent(buildFeedbackMessageText());
+      window.location.href = `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${body}`;
+    }
+
+    function renderFeedbackViewer() {
+      const viewer = document.getElementById("viewer");
+      viewer.innerHTML = `
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <h2>💬 Recomendaciones y Mensajes</h2>
+            <div class="viewer-subtitle">
+              <span>Sugerí canciones, correcciones de acordes o comentarios y elegí por dónde enviarlo.</span>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="sendFeedbackViaWhatsApp(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fbName">Tu nombre (opcional)</label>
+              <input type="text" id="fbName" class="form-control" placeholder="Ej: Juan / Coro Parroquial" />
+            </div>
+            <div class="form-group">
+              <label for="fbTopic">Canción o apartado relacionado (opcional)</label>
+              <input type="text" id="fbTopic" class="form-control" placeholder="Ej: Pescador de hombres, Aleluya, Misa..." />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fbMessage">Recomendación o mensaje *</label>
+            <textarea id="fbMessage" class="form-control notes-textarea" required placeholder="Escribí acá qué canción te gustaría sumar, si notaste algún acorde o si querés dejarme algún comentario..."></textarea>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:center; margin-top:1rem;">
+            <button type="submit" class="btn btn-whatsapp">
+              📱 Enviar por WhatsApp (3493 665525)
+            </button>
+            <button type="button" class="btn btn-primary" onclick="sendFeedbackViaEmail()">
+              ✉️ Enviar por correo (${escapeHtml(ADMIN_EMAIL)})
+            </button>
+          </div>
+        </form>
+      `;
+    }
+
     // Guardar nota directamente desde el visor sin abrir modal
     async function saveInlineNote(songId, srcMode) {
       const textarea = document.getElementById("inlineSongNoteInput");
@@ -1689,7 +1845,7 @@ sembrando tu paz y amor.`
       }
     }
 
-    // Música: Notas, Transposición entre Mayores y Menores, y Cifrado (Mayores MAYÚSCULA, menores minúscula)
+    // Música: Notas, Transposición, Cifrado y Formación de Acordes
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
@@ -1721,6 +1877,156 @@ sembrando tu paz y amor.`
       LA: "A",
       SI: "B"
     };
+
+    const GUITAR_OPEN_SHAPES = {
+      C: "x 3 2 0 1 0",
+      D: "x x 0 2 3 2",
+      E: "0 2 2 1 0 0",
+      F: "1 3 3 2 1 1 (cejilla 1°)",
+      G: "3 2 0 0 0 3",
+      A: "x 0 2 2 2 0",
+      B: "x 2 4 4 4 2 (cejilla 2°)"
+    };
+
+    function parseChordDetails(rawChordText) {
+      const clean = (rawChordText || "").trim();
+      const [mainPart, bassPart] = clean.split("/");
+
+      let rootIdx = -1;
+      let suffix = "";
+
+      const latMatch = mainPart.match(/^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)([#b]?)(.*)$/);
+      if (latMatch) {
+        const rootEng = LATIN_TO_AMERICAN_ROOT[latMatch[1].toUpperCase()];
+        const full = FLAT_TO_SHARP[rootEng + (latMatch[2] || "")] || (rootEng + (latMatch[2] || ""));
+        rootIdx = NOTES_SHARP.indexOf(full);
+        suffix = latMatch[3] || "";
+      } else {
+        const amMatch = mainPart.match(/^([A-G])([#b]?)(.*)$/i);
+        if (amMatch) {
+          const eng = amMatch[1].toUpperCase() + (amMatch[2] || "");
+          const full = FLAT_TO_SHARP[eng] || eng;
+          rootIdx = NOTES_SHARP.indexOf(full);
+          suffix = amMatch[3] || "";
+        }
+      }
+
+      if (rootIdx === -1) return null;
+
+      const lowerSuf = suffix.toLowerCase();
+      const isMinor = /^m(?!aj|in)/.test(lowerSuf);
+      const isDim = /dim/.test(lowerSuf);
+      const isAug = /aug/.test(lowerSuf);
+      const isSus2 = /sus2/.test(lowerSuf);
+      const isSus4 = /sus4|^sus$/.test(lowerSuf);
+      const hasMaj7 = /maj7/.test(lowerSuf);
+      const has7 = !hasMaj7 && /7/.test(lowerSuf);
+
+      let intervals = [0, 4, 7];
+      let formula = "1 – 3 – 5 (Mayor)";
+
+      if (isDim) {
+        intervals = [0, 3, 6];
+        formula = "1 – b3 – b5 (Disminuido)";
+      } else if (isAug) {
+        intervals = [0, 4, 8];
+        formula = "1 – 3 – #5 (Aumentado)";
+      } else if (isSus2) {
+        intervals = [0, 2, 7];
+        formula = "1 – 2 – 5 (Suspendido 2)";
+      } else if (isSus4) {
+        intervals = [0, 5, 7];
+        formula = "1 – 4 – 5 (Suspendido 4)";
+      } else if (isMinor) {
+        intervals = [0, 3, 7];
+        formula = "1 – b3 – 5 (Menor)";
+      }
+
+      if (hasMaj7) {
+        intervals.push(11);
+        formula += " + 7M";
+      } else if (has7) {
+        intervals.push(isMinor ? 10 : 10);
+        formula += isMinor ? " + b7 (Menor 7)" : " + b7 (Dominante 7)";
+      }
+
+      const chordNotesSharp = intervals.map(iv => NOTES_SHARP[(rootIdx + iv) % 12]);
+      let bassSharp = null;
+      if (bassPart) {
+        const bIdx = parseNoteIndex(bassPart);
+        if (bIdx !== -1) bassSharp = NOTES_SHARP[bIdx];
+      }
+
+      return {
+        displayChord: clean,
+        rootSharp: NOTES_SHARP[rootIdx],
+        isMinor,
+        formula,
+        chordNotesSharp,
+        bassSharp
+      };
+    }
+
+    function openChordFormationModal(chordText) {
+      const info = parseChordDetails(chordText);
+      const modal = document.getElementById("chordInfoModal");
+      const titleEl = document.getElementById("chordInfoTitle");
+      const bodyEl = document.getElementById("chordInfoBody");
+
+      if (!info) {
+        titleEl.textContent = `Acorde: ${chordText}`;
+        bodyEl.innerHTML = `<p style="font-size:0.88rem; color:var(--text-muted);">No se pudo analizar la estructura de "${escapeHtml(chordText)}".</p>`;
+        modal.classList.add("open");
+        return;
+      }
+
+      titleEl.textContent = `Cómo se forma: ${info.displayChord}`;
+
+      const notesBadges = info.chordNotesSharp
+        .map(n => {
+          const lat = AMERICAN_TO_LATIN_ROOT[n];
+          const label = chordNotation === "latin" ? `${lat} (${n})` : `${n} (${lat})`;
+          return `<span class="chord-notes-pill">${escapeHtml(label)}</span>`;
+        })
+        .join("");
+
+      const bassNoteHtml = info.bassSharp
+        ? `<p style="margin-top:0.55rem; font-size:0.86rem;"><strong>Bajo invertido (/):</strong> ${escapeHtml(
+            chordNotation === "latin"
+              ? `${AMERICAN_TO_LATIN_ROOT[info.bassSharp]} (${info.bassSharp})`
+              : `${info.bassSharp} (${AMERICAN_TO_LATIN_ROOT[info.bassSharp]})`
+          )}</p>`
+        : "";
+
+      const openShape = GUITAR_OPEN_SHAPES[info.rootSharp] || "Posición transportada según raíz";
+
+      bodyEl.innerHTML = `
+        <div class="chord-detail-card">
+          <div style="font-size:0.82rem; font-weight:700; color:#92400e; margin-bottom:0.35rem;">
+            Fórmula de intervalos
+          </div>
+          <div style="font-weight:700; font-size:0.95rem; margin-bottom:0.75rem;">
+            ${escapeHtml(info.formula)}
+          </div>
+
+          <div style="font-size:0.82rem; font-weight:700; color:#92400e; margin-bottom:0.25rem;">
+            Notas que lo componen
+          </div>
+          <div>${notesBadges}</div>
+          ${bassNoteHtml}
+
+          <div style="margin-top:0.75rem; font-size:0.84rem; color:var(--text-muted);">
+            <strong>Referencia en guitarra (6ª a 1ª cuerda):</strong> <code>${escapeHtml(openShape)}</code>
+          </div>
+        </div>
+      `;
+
+      modal.classList.add("open");
+    }
+
+    function closeChordInfoModal() {
+      document.getElementById("chordInfoModal").classList.remove("open");
+    }
 
     function parseNoteIndex(noteStr) {
       if (!noteStr) return -1;
@@ -1823,6 +2129,14 @@ sembrando tu paz y amor.`
       return chordCount > 0 && chordCount / tokens.length >= 0.6;
     }
 
+    function wrapClickableChords(formattedChordLine) {
+      // Envuelve acordes americanos o latinos en spans clicables sin romper etiquetas HTML
+      const chordPattern = /\b(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?\b/g;
+      return formattedChordLine.replace(chordPattern, match => {
+        return `<span class="chord-clickable" title="Ver cómo se forma ${escapeAttribute(match)}" onclick="openChordFormationModal('${escapeAttribute(match)}')">${match}</span>`;
+      });
+    }
+
     function formatSongContent(raw, semitones) {
       const lines = raw.split("\n");
       const output = [];
@@ -1855,7 +2169,7 @@ sembrando tu paz y amor.`
             i++;
           }
           if (chordLine.trim()) {
-            output.push(`<div class="chord-line">${escapeHtml(chordLine)}</div>`);
+            output.push(`<div class="chord-line">${wrapClickableChords(escapeHtml(chordLine))}</div>`);
           }
           output.push(`<div class="lyric-line">${escapeHtml(lyricLine)}</div>`);
           continue;
@@ -1865,7 +2179,7 @@ sembrando tu paz y amor.`
           const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/gi, m =>
             transposeChordToken(m, semitones)
           );
-          output.push(`<div class="chord-line">${escapeHtml(transposedLine)}</div>`);
+          output.push(`<div class="chord-line">${wrapClickableChords(escapeHtml(transposedLine))}</div>`);
         } else {
           output.push(`<div class="lyric-line">${escapeHtml(line || " ")}</div>`);
         }
@@ -1966,6 +2280,11 @@ sembrando tu paz y amor.`
     }
 
     function renderViewer() {
+      if (currentMode === "feedback") {
+        renderFeedbackViewer();
+        return;
+      }
+
       if (currentMode === "playlists" && !selectedSongId) {
         renderPlaylistViewer();
         return;
