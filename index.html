@@ -275,6 +275,18 @@
       box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
     }
 
+    .tone-select-sm {
+      padding: 0.32rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
     .alpha-bar {
       display: flex;
       flex-wrap: wrap;
@@ -487,16 +499,17 @@
     .viewer-tools {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.55rem;
       align-items: center;
       background: var(--bg-subtle);
-      padding: 0.55rem 0.85rem;
+      padding: 0.6rem 0.85rem;
       border-radius: 8px;
       margin-bottom: 1.25rem;
     }
 
     .tool-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.35rem;
       padding-right: 0.65rem;
@@ -772,7 +785,7 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="songKey">Tonalidad original (opcional)</label>
-            <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D..." />
+            <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D, Dm..." />
           </div>
           <div class="form-group">
             <label for="songNotes">Resumen rápido (cejilla / ritmo)</label>
@@ -935,7 +948,8 @@ junto a Ti buscaré otro mar.`
     let modalAudioName = "";
     let selectedSongId = null;
     let selectedLetter = "TODAS";
-    let transposeSemitones = 0; // En semitonos: 1 = medio tono, 2 = 1 tono entero
+    let transposeSemitones = 0;
+    let chordNotation = "american"; // 'american' (C, Dm) o 'latin' (DO, rem)
     let scrollInterval = null;
     let scrollSpeed = 0;
     let unsubscribeBase = null;
@@ -1212,7 +1226,7 @@ junto a Ti buscaré otro mar.`
       renderViewer();
     }
 
-    // Transposición por semitonos (1 = medio tono, 2 = 1 tono entero)
+    // Música: Notas, Transposición y Cifrado Americano <-> Latino
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
@@ -1221,9 +1235,88 @@ junto a Ti buscaré otro mar.`
       Ab: "G#",
       Bb: "A#"
     };
+    const AMERICAN_TO_LATIN_ROOT = {
+      C: "DO",
+      "C#": "DO#",
+      D: "RE",
+      "D#": "RE#",
+      E: "MI",
+      F: "FA",
+      "F#": "FA#",
+      G: "SOL",
+      "G#": "SOL#",
+      A: "LA",
+      "A#": "LA#",
+      B: "SI"
+    };
+    const LATIN_TO_AMERICAN_ROOT = {
+      DO: "C",
+      RE: "D",
+      MI: "E",
+      FA: "F",
+      SOL: "G",
+      LA: "A",
+      SI: "B"
+    };
+
+    function parseNoteIndex(noteStr) {
+      if (!noteStr) return -1;
+      const trimmed = noteStr.trim();
+      const latinMatch = trimmed.match(/^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)([#b]?)/);
+      if (latinMatch) {
+        const base = LATIN_TO_AMERICAN_ROOT[latinMatch[1].toUpperCase()];
+        const full = base + (latinMatch[2] || "");
+        const norm = FLAT_TO_SHARP[full] || full;
+        return NOTES_SHARP.indexOf(norm);
+      }
+      const amMatch = trimmed.match(/^([A-G])([#b]?)/);
+      if (amMatch) {
+        const full = amMatch[1] + (amMatch[2] || "");
+        const norm = FLAT_TO_SHARP[full] || full;
+        return NOTES_SHARP.indexOf(norm);
+      }
+      return -1;
+    }
+
+    function detectBaseChord(song) {
+      if (song.key && parseNoteIndex(song.key) !== -1) {
+        return song.key.trim();
+      }
+      const lines = (song.content || "").split("\n");
+      for (const line of lines) {
+        const bracketMatch = line.match(/\[([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*)/);
+        if (bracketMatch) return bracketMatch[1];
+        if (isChordLine(line)) {
+          const tok = line.trim().split(/\s+/)[0];
+          if (tok) return tok.split("/")[0];
+        }
+      }
+      return "C";
+    }
+
+    function formatSingleNote(sharpNote, isMinor) {
+      if (chordNotation === "latin") {
+        const lat = AMERICAN_TO_LATIN_ROOT[sharpNote] || sharpNote;
+        return isMinor ? lat.toLowerCase() : lat;
+      }
+      return sharpNote;
+    }
+
+    function formatChordString(rootSharp, suffix, bassSharp) {
+      const isMinor = /^m(?!aj)/i.test(suffix || "");
+      let formattedRoot = formatSingleNote(rootSharp, isMinor);
+      let formattedSuffix = suffix || "";
+
+      // En cifrado latino: Dm -> rem (la 'm' se representa en minúsculas: re, rem7, do#m)
+      if (chordNotation === "latin" && isMinor) {
+        formattedSuffix = formattedSuffix.replace(/^m/i, "");
+      }
+
+      const formattedBass = bassSharp ? "/" + formatSingleNote(bassSharp, false) : "";
+      return formattedRoot + formattedSuffix + formattedBass;
+    }
 
     function transposeChordToken(token, semitones) {
-      if (semitones === 0) return token;
       return token.replace(/\b([A-G][#b]?)([^\/\s\]]*)(?:\/([A-G][#b]?))?/g, (match, root, suffix, bass) => {
         const shift = note => {
           const norm = FLAT_TO_SHARP[note] || note;
@@ -1233,8 +1326,8 @@ junto a Ti buscaré otro mar.`
           return NOTES_SHARP[nextIdx];
         };
         const newRoot = shift(root);
-        const newBass = bass ? "/" + shift(bass) : "";
-        return newRoot + suffix + newBass;
+        const newBass = bass ? shift(bass) : "";
+        return formatChordString(newRoot, suffix, newBass);
       });
     }
 
@@ -1298,11 +1391,53 @@ junto a Ti buscaré otro mar.`
       return output.join("");
     }
 
+    function buildToneOptionsHtml(song) {
+      const baseChord = detectBaseChord(song);
+      const isMinorBase = /m(?!aj)/i.test(baseChord.replace(/^[A-G][#b]?/i, ""));
+      const baseIdx = parseNoteIndex(baseChord);
+      const effectiveBaseIdx = baseIdx === -1 ? 0 : baseIdx;
+
+      return NOTES_SHARP.map((sharpNote, targetIdx) => {
+        const diff = (targetIdx - effectiveBaseIdx + 12) % 12;
+        const currentDiff = ((transposeSemitones % 12) + 12) % 12;
+        const selected = diff === currentDiff ? "selected" : "";
+
+        const suffix = isMinorBase ? "m" : "";
+        const amLabel = sharpNote + suffix;
+        const latNote = AMERICAN_TO_LATIN_ROOT[sharpNote];
+        const latLabel = isMinorBase ? latNote.toLowerCase() : latNote;
+        const displayLabel = chordNotation === "latin" ? `${latLabel} (${amLabel})` : `${amLabel} (${latLabel})`;
+
+        return `<option value="${targetIdx}" ${selected}>${displayLabel}</option>`;
+      }).join("");
+    }
+
+    function selectDirectTone(songId, targetIdxStr) {
+      const source = currentMode === "base" ? baseSongs : personalSongs;
+      const song = source.find(s => s.id === songId);
+      if (!song) return;
+
+      const baseChord = detectBaseChord(song);
+      const baseIdx = parseNoteIndex(baseChord);
+      const effectiveBaseIdx = baseIdx === -1 ? 0 : baseIdx;
+      const targetIdx = parseInt(targetIdxStr, 10);
+
+      let diff = (targetIdx - effectiveBaseIdx + 12) % 12;
+      if (diff > 6) diff -= 12; // Usa el salto más cercano (-6 a +6 semitonos)
+      transposeSemitones = diff;
+      renderViewer();
+    }
+
+    function toggleChordNotation() {
+      chordNotation = chordNotation === "american" ? "latin" : "american";
+      renderViewer();
+    }
+
     function formatSemitoneLabel(semitones) {
-      if (semitones === 0) return "0 (base)";
+      if (semitones === 0) return "0";
       const tones = semitones / 2;
       const sign = semitones > 0 ? "+" : "";
-      return `${sign}${tones} t (${sign}${semitones} sem.)`;
+      return `${sign}${tones}t`;
     }
 
     function renderViewer() {
@@ -1357,7 +1492,7 @@ junto a Ti buscaré otro mar.`
             <div class="viewer-subtitle">
               <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
               <div class="badges-wrap">${badgesHtml}</div>
-              ${song.key ? `<span><strong>Tono base:</strong> ${escapeHtml(song.key)}</span>` : ""}
+              ${song.key ? `<span><strong>Tono base:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
               ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
             </div>
           </div>
@@ -1382,9 +1517,12 @@ junto a Ti buscaré otro mar.`
         <div class="viewer-tools no-print">
           <div class="tool-group">
             <span class="tool-label">Tono:</span>
+            <select class="tone-select-sm" title="Elegir tono directamente" onchange="selectDirectTone('${song.id}', this.value)">
+              ${buildToneOptionsHtml(song)}
+            </select>
             <button class="btn btn-outline btn-sm" title="Bajar 1 tono entero" onclick="changeTranspose(-2)">-1</button>
             <button class="btn btn-outline btn-sm" title="Bajar medio tono" onclick="changeTranspose(-1)">-½</button>
-            <strong style="min-width:96px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
+            <strong style="min-width:34px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
             <button class="btn btn-outline btn-sm" title="Subir medio tono" onclick="changeTranspose(1)">+½</button>
             <button class="btn btn-outline btn-sm" title="Subir 1 tono entero" onclick="changeTranspose(2)">+1</button>
             ${
@@ -1392,6 +1530,13 @@ junto a Ti buscaré otro mar.`
                 ? `<button class="btn btn-outline btn-sm" onclick="resetTranspose()">Reset</button>`
                 : ""
             }
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">Cifrado:</span>
+            <button class="btn btn-outline btn-sm" title="Alternar entre C/D/E y DO/RE/MI" onclick="toggleChordNotation()">
+              ${chordNotation === "american" ? "C D E → DO RE MI" : "DO RE MI → C D E"}
+            </button>
           </div>
 
           <div class="tool-group">
@@ -1479,7 +1624,6 @@ junto a Ti buscaré otro mar.`
       const file = event.target.files[0];
       if (!file) return;
 
-      // Aviso preventivo si el archivo supera ~650 KB (límite práctico de documento Firestore ~1 MB)
       if (file.size > 650 * 1024) {
         alert(
           "Ese archivo de audio es bastante pesado para guardarlo directo en Firestore. Si al guardar te da error de tamaño, te conviene pegar un enlace directo de audio (.mp3/.wav) o usar un clip más corto."
