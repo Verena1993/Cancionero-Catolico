@@ -946,18 +946,18 @@
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('liturgicalTime')">
             <span>Por tiempo litúrgico</span>
-            <span id="icon_liturgicalTime">−</span>
+            <span id="icon_liturgicalTime">+</span>
           </button>
-          <div class="filter-chips-wrap" id="group_liturgicalTime"></div>
+          <div class="filter-chips-wrap collapsed" id="group_liturgicalTime"></div>
         </div>
 
         <!-- Filtro múltiple por Momento de la Misa -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('massMoment')">
             <span>Por momento de la misa</span>
-            <span id="icon_massMoment">−</span>
+            <span id="icon_massMoment">+</span>
           </button>
-          <div class="filter-chips-wrap" id="group_massMoment"></div>
+          <div class="filter-chips-wrap collapsed" id="group_massMoment"></div>
         </div>
 
         <!-- Filtro múltiple por Otros Temas / Categorías propias -->
@@ -1155,8 +1155,7 @@ no has buscado ni a sabios ni a ricos..."></textarea>
 
     const OTHER_TOPIC_CATEGORIES = [
       "Adoración",
-      "Alabanzas",
-      "Animación / RCC",
+      "Animación",
       "Espíritu Santo",
       "María",
       "Niños",
@@ -1164,12 +1163,18 @@ no has buscado ni a sabios ni a ricos..."></textarea>
       "Varias"
     ];
 
+    // Equivalencias unificadas sin repetir variantes en los listados
     const CATEGORY_ALIASES = {
+      "Adoración": ["Adoración", "Adoración / Santísimo"],
+      "Animación": ["Animación", "Alabanzas", "Animación / RCC"],
+      "Joven": ["Joven", "Misión / Jóvenes"],
       "Cordero": ["Cordero", "Cordero / Paz"],
       "Salmo": ["Salmo", "Salmo / Meditación"],
       "Aleluya": ["Aleluya", "Aleluya / Evangelio"],
       "Salida": ["Salida", "Salida / Envío"]
     };
+
+    const REMOVED_CATEGORIES = new Set([]);
 
     const HIDDEN_DUPLICATE_ALIASES = new Set(
       Object.values(CATEGORY_ALIASES).flatMap(arr => arr.slice(1))
@@ -1230,13 +1235,16 @@ sembrando tu paz y amor.`
     let unsubscribeUserCats = null;
 
     function getSongCategories(song) {
+      let rawCats = [];
       if (Array.isArray(song.categories) && song.categories.length > 0) {
-        return song.categories.filter(Boolean);
+        rawCats = song.categories.filter(Boolean);
+      } else if (song.category && typeof song.category === "string") {
+        rawCats = [song.category];
+      } else {
+        rawCats = ["Varias"];
       }
-      if (song.category && typeof song.category === "string") {
-        return [song.category];
-      }
-      return ["Varias"];
+      const cleaned = rawCats.filter(c => !REMOVED_CATEGORIES.has(c));
+      return cleaned.length > 0 ? cleaned : ["Varias"];
     }
 
     function songMatchesFilterCategory(song, filterCat) {
@@ -1248,7 +1256,9 @@ sembrando tu paz y amor.`
     function getAvailableCategories() {
       const set = new Set(BASE_CATEGORIES);
       if (currentMode === "personal") {
-        userCustomCategories.forEach(c => set.add(c));
+        userCustomCategories.forEach(c => {
+          if (!REMOVED_CATEGORIES.has(c)) set.add(c);
+        });
         personalSongs.forEach(s => getSongCategories(s).forEach(c => set.add(c)));
       } else {
         baseSongs.forEach(s => getSongCategories(s).forEach(c => set.add(c)));
@@ -1316,7 +1326,8 @@ sembrando tu paz y amor.`
           ...userCustomCategories,
           ...list.flatMap(s => getSongCategories(s)).filter(c => !BASE_CATEGORIES.includes(c))
         ])
-      );
+      ).filter(c => !REMOVED_CATEGORIES.has(c) && !HIDDEN_DUPLICATE_ALIASES.has(c));
+
       renderChipsInto("group_otherTopics", [...OTHER_TOPIC_CATEGORIES, ...extraCustomCats]);
     }
 
@@ -1454,7 +1465,7 @@ sembrando tu paz y amor.`
         .doc("categorias")
         .onSnapshot(doc => {
           if (doc.exists && Array.isArray(doc.data().lista)) {
-            userCustomCategories = doc.data().lista;
+            userCustomCategories = doc.data().lista.filter(c => !REMOVED_CATEGORIES.has(c));
           } else {
             userCustomCategories = [];
           }
@@ -1612,7 +1623,6 @@ sembrando tu paz y amor.`
       renderViewer();
     }
 
-    // Apartados: Misa, Adoración, Rosario, etc.
     function renderPlaylistList() {
       const listContainer = document.getElementById("songList");
       const query = (document.getElementById("playlistSearchInput")?.value || "").toLowerCase().trim();
@@ -1913,7 +1923,6 @@ sembrando tu paz y amor.`
       `;
     }
 
-    // Apartado de Recomendaciones y Mensajes (Correo o WhatsApp)
     function buildFeedbackMessageText() {
       const sender = (document.getElementById("fbName")?.value || "").trim();
       const topic = (document.getElementById("fbTopic")?.value || "").trim();
@@ -2028,7 +2037,6 @@ sembrando tu paz y amor.`
       }
     }
 
-    // Música: Notas, Transposición, Cifrado y Formación de Acordes
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
