@@ -2406,11 +2406,18 @@ sembrando tu paz y amor.`
       document.getElementById("songContent").value = converted.content;
     }
 
+    function getScopedPersonalSongs() {
+      if (activeSongbookId === "personal_default") {
+        return personalSongs.filter(s => !s.songbookId || s.songbookId === "personal_default");
+      }
+      return personalSongs.filter(s => s.songbookId === activeSongbookId);
+    }
+
     function renderList() {
       const listContainer = document.getElementById("songList");
       const query = document.getElementById("searchInput").value.toLowerCase().trim();
       const chosenFilters = Array.from(selectedCategoryFilters);
-      const source = currentMode === "base" ? baseSongs : personalSongs;
+      const source = currentMode === "base" ? baseSongs : getScopedPersonalSongs();
 
       const filtered = source.filter(song => {
         const songCats = getSongCategories(song);
@@ -2953,11 +2960,16 @@ sembrando tu paz y amor.`
     }
 
     async function saveCurrentToneAndNotes(songId, srcMode) {
+      if (srcMode !== "personal") {
+        alert("El guardado de tono y notas está habilitado únicamente dentro de tus cancioneros personales.");
+        return;
+      }
+
       const song = getActiveSongObject();
       if (!song) return;
 
-      if (srcMode !== "personal" || !canEditCurrentMode()) {
-        alert("El guardado de tono y notas está disponible en tus cancioneros personales.");
+      if (!currentUser) {
+        loginGoogle();
         return;
       }
 
@@ -2969,11 +2981,6 @@ sembrando tu paz y amor.`
         : NOTES_SHARP[currentIdx].toUpperCase();
 
       const updatedContent = transposePlainTextContent(song.content || "", transposeSemitones);
-
-      if (!currentUser) {
-        loginGoogle();
-        return;
-      }
 
       try {
         const col = db.collection("usuarios").doc(currentUser.uid).collection("canciones");
@@ -3578,13 +3585,33 @@ sembrando tu paz y amor.`
 
       const effectiveSrcMode = currentMode === "playlists" ? activeSongSourceMode : currentMode;
       const canEdit = currentMode !== "playlists" && canEditCurrentMode();
-      const showCopyToPersonal = currentMode === "base" && currentUser;
       const backToPlaylistBtn =
         currentMode === "playlists" && selectedPlaylistId
           ? `<button type="button" class="btn btn-outline btn-sm" onclick="selectedSongId=null; renderPlaylistViewer();">← Volver al apartado</button>`
           : "";
 
       const activeToneStr = getCurrentTransposedToneString(song);
+
+      const writableSongbooks = getAllAvailableSongbooks().filter(sb => {
+        const perm = getSongbookPermission(sb);
+        return perm === "owner" || perm === "editor";
+      });
+
+      const songbookOptionsHtml = writableSongbooks
+        .map(sb => `<option value="${escapeAttribute(sb.id)}" ${sb.id === activeSongbookId ? "selected" : ""}>${escapeHtml(sb.title)}</option>`)
+        .join("");
+
+      const showCopyToPersonal =
+        currentMode === "base" && currentUser
+          ? `
+            <span style="display:inline-flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+              <select id="copyTargetSongbook_${escapeAttribute(song.id)}" class="tone-select-sm" title="Elegir cancionero destino">
+                ${songbookOptionsHtml}
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyToPersonal('${escapeAttribute(song.id)}', document.getElementById('copyTargetSongbook_${escapeAttribute(song.id)}').value)">＋ Copiar a cancionero</button>
+            </span>
+          `
+          : "";
 
       const addToPlaylistWidget = currentUser
         ? userPlaylists.length > 0
@@ -3610,9 +3637,10 @@ sembrando tu paz y amor.`
 
       const mediaHtml = buildSongMediaHtml(song);
 
-      const inlineNotesHtml =
-        effectiveSrcMode === "personal" && canEditCurrentMode()
-          ? `
+      const isEditablePersonalSong = effectiveSrcMode === "personal" && canEditCurrentMode();
+
+      const inlineNotesHtml = isEditablePersonalSong
+        ? `
         <div class="notes-box no-print">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <strong>📝 Notas de la canción</strong>
@@ -3624,7 +3652,14 @@ sembrando tu paz y amor.`
           </div>
         </div>
       `
-          : "";
+        : `
+        <div class="notes-box no-print">
+          <strong>📌 Cancionero Base:</strong>
+          <span style="font-size:0.84rem; color:var(--text-muted);">
+            ${currentUser ? "Elegí el cancionero destino y usá '+ Copiar a cancionero' para guardar este tono y tus notas." : "Iniciá sesión con Google y copiá el canto a uno de tus cancioneros para guardar tono y notas."}
+          </span>
+        </div>
+      `;
 
       const hasToneChanges = transposeSemitones !== 0 || modeShift !== "none";
 
@@ -3635,7 +3670,7 @@ sembrando tu paz y amor.`
             <div class="viewer-subtitle">
               <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
               <div class="badges-wrap">${badgesHtml}</div>
-              ${song.key ? `<span><strong>Tono:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
+              ${song.key ? `<span><strong>Tono guardado:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
               ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
             </div>
           </div>
@@ -3643,11 +3678,7 @@ sembrando tu paz y amor.`
           <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
             ${backToPlaylistBtn}
             ${addToPlaylistWidget}
-            ${
-              showCopyToPersonal
-                ? `<button type="button" class="btn btn-outline btn-sm" onclick="copyToPersonal('${song.id}')">＋ Copiar a mi cancionero</button>`
-                : ""
-            }
+            ${showCopyToPersonal}
             ${
               canEdit
                 ? `
@@ -3958,6 +3989,10 @@ sembrando tu paz y amor.`
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
+      if (!id && currentMode === "personal") {
+        data.songbookId = activeSongbookId || "personal_default";
+      }
+
       try {
         const col = getTargetCollection();
         if (id) {
@@ -3986,7 +4021,7 @@ sembrando tu paz y amor.`
       }
     }
 
-    async function copyToPersonal(id) {
+    async function copyToPersonal(id, targetBookId = "") {
       if (!currentUser) {
         loginGoogle();
         return;
@@ -3994,17 +4029,28 @@ sembrando tu paz y amor.`
       const song = baseSongs.find(s => s.id === id);
       if (!song) return;
 
+      const selectedBookId = targetBookId || activeSongbookId || "personal_default";
+      const targetBook = getAllAvailableSongbooks().find(sb => sb.id === selectedBookId);
+      const perm = getSongbookPermission(targetBook);
+
+      if (selectedBookId !== "personal_default" && perm !== "owner" && perm !== "editor") {
+        alert("No tenés permiso de edición en el cancionero seleccionado.");
+        return;
+      }
+
       const activeToneStr = getCurrentTransposedToneString(song);
       const transposedContent = transposePlainTextContent(song.content || "", transposeSemitones);
+      const liveNoteVal = document.getElementById("inlineSongNoteInput")?.value ?? (song.longNotes || "");
 
       try {
         const { id: _oldId, ...rest } = song;
         const cats = getSongCategories(song);
         rest.category = cats[0];
         rest.categories = cats;
+        rest.songbookId = selectedBookId;
         rest.key = activeToneStr || song.key || "";
         rest.content = transposedContent;
-        rest.longNotes = song.longNotes || "";
+        rest.longNotes = liveNoteVal;
         rest.youtubeUrl = song.youtubeUrl || "";
         rest.spotifyUrl = song.spotifyUrl || "";
         rest.audioSrc = song.audioSrc || "";
@@ -4017,7 +4063,8 @@ sembrando tu paz y amor.`
           .collection("canciones")
           .add(rest);
 
-        alert(`"${song.title}" se copió a tu cancionero en tono ${rest.key || "base"}.`);
+        activeSongbookId = selectedBookId;
+        alert(`"${song.title}" se copió a "${targetBook?.title || "Mi cancionero personal"}" en tono ${rest.key || "base"}.`);
         switchMode("personal");
         selectedSongId = docRef.id;
         renderViewer();
