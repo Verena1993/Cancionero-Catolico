@@ -274,7 +274,7 @@
     /* Layout */
     .container {
       max-width: 1360px;
-      margin: 2rem auto 4rem;
+      margin: 2rem auto 4.5rem;
       padding: 0 2rem;
       display: grid;
       grid-template-columns: 370px 1fr;
@@ -291,7 +291,7 @@
       .container {
         grid-template-columns: 1fr;
         padding: 0 1.25rem;
-        margin: 1.5rem auto 4rem;
+        margin: 1.5rem auto 4.5rem;
         gap: 1.5rem;
       }
       header, .mode-bar {
@@ -620,37 +620,79 @@
     .audio-box {
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 0.9rem;
+      padding: 0.95rem;
       background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .media-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .media-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
       display: flex;
       flex-direction: column;
       gap: 0.65rem;
     }
 
-    .audio-player-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.95rem 1.2rem;
-      margin-bottom: 1.5rem;
+    .media-card-header {
       display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
     }
 
-    .audio-player-card audio {
+    .media-card audio {
       width: 100%;
       height: 38px;
+    }
+
+    .youtube-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    .youtube-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
 
     .notes-box {
       background: var(--bg-surface);
       border-left: 4px solid var(--primary);
       border-radius: 11px;
-      padding: 1rem 1.25rem;
-      margin-bottom: 1.65rem;
+      padding: 1.1rem 1.35rem;
+      margin-bottom: 1.75rem;
       font-size: 0.9rem;
       color: var(--text-main);
+    }
+
+    .song-suggestion-box {
+      margin-top: 2.25rem;
+      padding: 1.35rem 1.5rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
     }
 
     .inline-note-textarea {
@@ -678,7 +720,8 @@
       justify-content: flex-end;
       align-items: center;
       gap: 0.6rem;
-      margin-top: 0.6rem;
+      margin-top: 0.65rem;
+      flex-wrap: wrap;
     }
 
     /* Main Viewer */
@@ -765,7 +808,7 @@
       line-height: 1.75;
       white-space: pre-wrap;
       overflow-x: auto;
-      padding: 0.75rem 0 1.5rem;
+      padding: 0.75rem 0 1.25rem;
     }
 
     .chord-line {
@@ -813,7 +856,7 @@
       color: var(--text-muted);
     }
 
-    /* Floating control bar (similar to reference screenshot) */
+    /* Floating control bar */
     .floating-controls {
       position: fixed;
       right: 1.5rem;
@@ -977,7 +1020,7 @@
 
     /* Print */
     @media print {
-      header, .mode-bar, .sidebar, .viewer-tools, .floating-controls, .no-print {
+      header, .mode-bar, .sidebar, .viewer-tools, .floating-controls, .song-suggestion-box, .no-print {
         display: none !important;
       }
       .container {
@@ -1113,7 +1156,7 @@
     </section>
   </main>
 
-  <!-- Barra flotante inferior derecha: Auto-scroll, tamaño de letra y fondo blanco/negro -->
+  <!-- Barra flotante inferior derecha -->
   <div class="floating-controls no-print" aria-label="Controles rápidos de lectura">
     <button type="button" class="float-btn" id="floatScrollBtn" onclick="cycleAutoScroll()" title="Auto-scroll">
       ▶
@@ -1192,8 +1235,18 @@
         </div>
 
         <div class="form-group">
-          <label>Audio de referencia (archivo de audio o enlace directo)</label>
+          <label>Referencias para escuchar y practicar (YouTube, Spotify o Audio)</label>
           <div class="audio-box">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="songYoutubeUrl" style="font-size:0.78rem; color:var(--text-muted);">▶ Enlace de YouTube (opcional)</label>
+              <input type="url" id="songYoutubeUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/..." />
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="songSpotifyUrl" style="font-size:0.78rem; color:var(--text-muted);">🟢 Enlace de Spotify (opcional)</label>
+              <input type="url" id="songSpotifyUrl" class="form-control" placeholder="https://open.spotify.com/track/..." />
+            </div>
+
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
               <label class="btn btn-outline btn-sm" style="margin:0;">
                 🎵 Subir archivo de audio
@@ -1336,6 +1389,8 @@ no has buscado ni a sabios ni a ricos..."></textarea>
         key: "C",
         notes: "Ritmo alegre de marcha",
         longNotes: "",
+        youtubeUrl: "",
+        spotifyUrl: "",
         audioSrc: "",
         audioName: "",
         content: `[ESTRIBILLO]
@@ -1374,6 +1429,24 @@ sembrando tu paz y amor.`
     let unsubscribePersonal = null;
     let unsubscribePlaylists = null;
     let unsubscribeUserCats = null;
+
+    function extractYoutubeId(url) {
+      if (!url) return "";
+      const match = String(url).trim().match(
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+      );
+      return match ? match[1] : "";
+    }
+
+    function buildSpotifyEmbedUrl(url) {
+      if (!url) return "";
+      const trimmed = String(url).trim();
+      const match = trimmed.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(track|album|playlist|episode)\/([A-Za-z0-9]+)/i);
+      if (match) {
+        return `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
+      }
+      return "";
+    }
 
     function applyTheme(theme) {
       const normalized = theme === "dark" ? "dark" : "light";
@@ -1774,8 +1847,8 @@ sembrando tu paz y amor.`
             })
             .join("");
 
-          const hasAudioBadge = song.audioSrc
-            ? `<span class="badge badge-audio">🎵 Audio</span>`
+          const hasMediaBadge = (song.audioSrc || song.youtubeUrl || song.spotifyUrl)
+            ? `<span class="badge badge-audio">🎧 Escuchar</span>`
             : "";
 
           return `
@@ -1783,7 +1856,7 @@ sembrando tu paz y amor.`
               <div class="song-item-title">${escapeHtml(song.title)}</div>
               <div class="song-item-meta">
                 <span>${escapeHtml(song.author || "Tradicional")}</span>
-                <div class="badges-wrap">${badgesHtml}${hasAudioBadge}</div>
+                <div class="badges-wrap">${badgesHtml}${hasMediaBadge}</div>
               </div>
             </div>
           `;
@@ -2159,7 +2232,7 @@ sembrando tu paz y amor.`
             </div>
             <div class="form-group">
               <label for="fbTopic">Canción o apartado relacionado (opcional)</label>
-              <input type="text" id="fbTopic" class="form-control" placeholder="Ej: Pescador de hombres, Aleluya, Misa..." />
+              <input type="text" id="fbTopic" class="form-control" placeholder="Ej: Despertemos llega Cristo, Misa..." />
             </div>
           </div>
 
@@ -2178,6 +2251,64 @@ sembrando tu paz y amor.`
           </div>
         </form>
       `;
+    }
+
+    function buildSongSuggestionMailtoUrl(song) {
+      const sender = (document.getElementById("songSugName")?.value || "").trim();
+      const type = (document.getElementById("songSugType")?.value || "Sugerencia").trim();
+      const msg = (document.getElementById("songSugMessage")?.value || "").trim();
+
+      const subject = encodeURIComponent(`[${type}] Canción: ${song.title || "Sin título"}`);
+      const bodyLines = [
+        `Hola Verena, enviaron una recomendación sobre una canción del Cancionero Católico:`,
+        `• Canción: ${song.title || ""}`,
+        `• Autor: ${song.author || "Tradicional"}`,
+        `• Tono base: ${song.key || "No especificado"}`,
+        `• Tipo: ${type}`,
+        sender ? `• De: ${sender}` : "",
+        `• Detalle:\n${msg}`
+      ].filter(Boolean);
+
+      return `mailto:${ADMIN_EMAIL}?subject=${subject}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
+    }
+
+    async function submitSongSuggestion(e, songId, srcMode) {
+      e.preventDefault();
+      const song = getActiveSongObject();
+      if (!song) return;
+
+      const sender = (document.getElementById("songSugName")?.value || "").trim();
+      const type = (document.getElementById("songSugType")?.value || "Sugerencia").trim();
+      const msg = (document.getElementById("songSugMessage")?.value || "").trim();
+      const statusEl = document.getElementById("songSugStatus");
+
+      if (!msg) {
+        alert("Escribí tu recomendación antes de enviar.");
+        return;
+      }
+
+      try {
+        await db.collection("recomendaciones_canciones").add({
+          songId: song.id || songId,
+          songTitle: song.title || "",
+          songAuthor: song.author || "",
+          songKey: song.key || "",
+          sourceMode: srcMode || currentMode,
+          senderName: sender,
+          suggestionType: type,
+          message: msg,
+          recipientEmail: ADMIN_EMAIL,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (err) {
+        console.warn("No se pudo guardar en Firestore (se abrirá el correo de todos modos):", err);
+      }
+
+      const mailtoUrl = buildSongSuggestionMailtoUrl(song);
+      if (statusEl) {
+        statusEl.textContent = `✓ Abriendo notificación para ${ADMIN_EMAIL}...`;
+      }
+      window.location.href = mailtoUrl;
     }
 
     async function saveInlineNote(songId, srcMode) {
@@ -2649,6 +2780,125 @@ sembrando tu paz y amor.`
       return `${sign}${tones}t${modeTag}`;
     }
 
+    function buildSongMediaHtml(song) {
+      const cards = [];
+      const ytId = extractYoutubeId(song.youtubeUrl);
+      const spotifyEmbedUrl = buildSpotifyEmbedUrl(song.spotifyUrl);
+
+      if (song.audioSrc) {
+        cards.push(`
+          <div class="media-card">
+            <div class="media-card-header">
+              <span>🎵 Audio de referencia${song.audioName ? `: ${escapeHtml(song.audioName)}` : ""}</span>
+            </div>
+            <audio controls preload="metadata" src="${escapeAttribute(song.audioSrc)}"></audio>
+          </div>
+        `);
+      }
+
+      if (ytId) {
+        cards.push(`
+          <div class="media-card">
+            <div class="media-card-header">
+              <span>▶ Referencia en YouTube</span>
+              <a class="btn btn-outline btn-sm" href="${escapeAttribute(song.youtubeUrl)}" target="_blank" rel="noopener noreferrer">Abrir en YouTube ↗</a>
+            </div>
+            <div class="youtube-frame-wrap">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/${escapeAttribute(ytId)}"
+                title="Reproductor de YouTube"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+        `);
+      } else if (song.youtubeUrl && song.youtubeUrl.trim()) {
+        cards.push(`
+          <div class="media-card">
+            <div class="media-card-header">
+              <span>▶ Enlace de YouTube</span>
+              <a class="btn btn-primary btn-sm" href="${escapeAttribute(song.youtubeUrl.trim())}" target="_blank" rel="noopener noreferrer">Escuchar en YouTube ↗</a>
+            </div>
+          </div>
+        `);
+      }
+
+      if (spotifyEmbedUrl) {
+        cards.push(`
+          <div class="media-card">
+            <div class="media-card-header">
+              <span>🟢 Referencia en Spotify</span>
+              <a class="btn btn-outline btn-sm" href="${escapeAttribute(song.spotifyUrl)}" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
+            </div>
+            <iframe
+              style="border-radius:10px; border:0;"
+              src="${escapeAttribute(spotifyEmbedUrl)}"
+              width="100%"
+              height="152"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            ></iframe>
+          </div>
+        `);
+      } else if (song.spotifyUrl && song.spotifyUrl.trim()) {
+        cards.push(`
+          <div class="media-card">
+            <div class="media-card-header">
+              <span>🟢 Enlace de Spotify</span>
+              <a class="btn btn-primary btn-sm" href="${escapeAttribute(song.spotifyUrl.trim())}" target="_blank" rel="noopener noreferrer">Escuchar en Spotify ↗</a>
+            </div>
+          </div>
+        `);
+      }
+
+      if (cards.length === 0) return "";
+      return `<div class="media-section no-print">${cards.join("")}</div>`;
+    }
+
+    function buildSongSuggestionBoxHtml(song, effectiveSrcMode) {
+      return `
+        <div class="song-suggestion-box no-print">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+            <div>
+              <h3 style="font-size:1rem; color:var(--primary);">💬 Recomendar o avisar sobre "${escapeHtml(song.title)}"</h3>
+              <p style="font-size:0.8rem; color:var(--text-muted);">Enviá sugerencias de acordes, letra, tono o enlaces para que lleguen a tu correo (${escapeHtml(ADMIN_EMAIL)}).</p>
+            </div>
+            <span id="songSugStatus" style="font-size:0.78rem; font-weight:600; color:var(--success);"></span>
+          </div>
+
+          <form onsubmit="submitSongSuggestion(event, '${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}')">
+            <div class="form-grid" style="margin-bottom:0.65rem;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="songSugName">Tu nombre (opcional)</label>
+                <input type="text" id="songSugName" class="form-control" placeholder="Ej: Lucía / Guitarra" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="songSugType">Tipo de recomendación</label>
+                <select id="songSugType" class="select-input">
+                  <option value="Sugerencia de acorde / tono">Sugerencia de acorde / tono</option>
+                  <option value="Corrección de letra">Corrección de letra</option>
+                  <option value="Enlace de audio / YouTube / Spotify">Enlace de audio / YouTube / Spotify</option>
+                  <option value="Comentario general">Comentario general</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0.75rem;">
+              <label for="songSugMessage">Tu mensaje para esta canción *</label>
+              <textarea id="songSugMessage" class="form-control notes-textarea" required placeholder="Escribí acá tu recomendación sobre este canto..."></textarea>
+            </div>
+
+            <div class="inline-note-actions">
+              <button type="submit" class="btn btn-primary btn-sm">
+                ✉️ Enviar recomendación al correo
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
     function renderViewer() {
       if (currentMode === "feedback") {
         renderFeedbackViewer();
@@ -2703,16 +2953,7 @@ sembrando tu paz y amor.`
         })
         .join("");
 
-      const audioHtml = song.audioSrc
-        ? `
-          <div class="audio-player-card">
-            <div style="font-size:0.82rem; font-weight:700; color:var(--primary);">
-              🎵 Audio de referencia${song.audioName ? `: ${escapeHtml(song.audioName)}` : ""}
-            </div>
-            <audio controls preload="metadata" src="${escapeAttribute(song.audioSrc)}"></audio>
-          </div>
-        `
-        : "";
+      const mediaHtml = buildSongMediaHtml(song);
 
       const canSaveInlineNote =
         (effectiveSrcMode === "personal" && !!currentUser) ||
@@ -2811,10 +3052,12 @@ sembrando tu paz y amor.`
           </div>
         </div>
 
-        ${audioHtml}
+        ${mediaHtml}
         ${inlineNotesHtml}
 
         <div class="song-sheet">${formatSongContent(song.content || "", transposeSemitones)}</div>
+
+        ${buildSongSuggestionBoxHtml(song, effectiveSrcMode)}
       `;
     }
 
@@ -3001,6 +3244,8 @@ sembrando tu paz y amor.`
         document.getElementById("songKey").value = song.key || "";
         document.getElementById("songNotes").value = song.notes || "";
         document.getElementById("songLongNotes").value = song.longNotes || "";
+        document.getElementById("songYoutubeUrl").value = song.youtubeUrl || "";
+        document.getElementById("songSpotifyUrl").value = song.spotifyUrl || "";
         document.getElementById("songContent").value = song.content || "";
         selectedModalCategories = new Set(getSongCategories(song));
         modalAudioSrc = song.audioSrc || "";
@@ -3045,6 +3290,8 @@ sembrando tu paz y amor.`
         key: document.getElementById("songKey").value.trim(),
         notes: document.getElementById("songNotes").value.trim(),
         longNotes: document.getElementById("songLongNotes").value,
+        youtubeUrl: document.getElementById("songYoutubeUrl").value.trim(),
+        spotifyUrl: document.getElementById("songSpotifyUrl").value.trim(),
         audioSrc: modalAudioSrc || "",
         audioName: modalAudioName || "",
         content: document.getElementById("songContent").value,
@@ -3093,6 +3340,8 @@ sembrando tu paz y amor.`
         rest.category = cats[0];
         rest.categories = cats;
         rest.longNotes = song.longNotes || "";
+        rest.youtubeUrl = song.youtubeUrl || "";
+        rest.spotifyUrl = song.spotifyUrl || "";
         rest.audioSrc = song.audioSrc || "";
         rest.audioName = song.audioName || "";
         rest.copiedFromBase = true;
@@ -3143,6 +3392,8 @@ sembrando tu paz y amor.`
           key: song.key || "",
           notes: song.notes || "",
           longNotes: song.longNotes || "",
+          youtubeUrl: song.youtubeUrl || "",
+          spotifyUrl: song.spotifyUrl || "",
           audioSrc: song.audioSrc || "",
           audioName: song.audioName || "",
           content: song.content || ""
@@ -3203,6 +3454,8 @@ sembrando tu paz y amor.`
                 key: item.key || "",
                 notes: item.notes || "",
                 longNotes: item.longNotes || "",
+                youtubeUrl: item.youtubeUrl || "",
+                spotifyUrl: item.spotifyUrl || "",
                 audioSrc: item.audioSrc || "",
                 audioName: item.audioName || "",
                 content: item.content,
