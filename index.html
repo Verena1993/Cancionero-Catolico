@@ -917,9 +917,6 @@
         <button class="btn btn-primary btn-sm" id="btnNewSong" onclick="openModal()" style="display:none;">
           + Nueva Canción
         </button>
-        <button type="button" class="btn btn-danger btn-sm" id="btnDeleteBatch" onclick="deleteGeneratedBatch()" style="display:none;">
-          🧹 Borrar lote Adviento generado
-        </button>
         <button class="btn btn-outline btn-sm" id="btnSeed" onclick="seedInitialSongs()" style="display:none;">
           ✨ Cargar cantos iniciales
         </button>
@@ -1541,7 +1538,6 @@ sembrando tu paz y amor.`
     function updateActionButtons() {
       const btnNewSong = document.getElementById("btnNewSong");
       const btnNewPlaylist = document.getElementById("btnNewPlaylist");
-      const btnDeleteBatch = document.getElementById("btnDeleteBatch");
       const btnSeed = document.getElementById("btnSeed");
       const btnExport = document.getElementById("btnExportJson");
       const btnImport = document.getElementById("btnImportJson");
@@ -1552,105 +1548,9 @@ sembrando tu paz y amor.`
 
       btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
       btnNewSong.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
-      btnDeleteBatch.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
       btnSeed.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
       btnExport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
       btnImport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
-    }
-
-    async function deleteGeneratedBatch() {
-      if (!canEditCurrentMode()) {
-        alert("No tenés permiso para borrar en este modo.");
-        return;
-      }
-
-      const generatedTitles = new Set([
-        "Ven, Señor, no tardes",
-        "Un pueblo que camina",
-        "Maranathá (Ven, Señor Jesús)",
-        "Preparad el camino",
-        "Vamos a preparar el camino",
-        "Despertemos, llega Cristo",
-        "Hoy se alza una luz",
-        "Abre las puertas al Redentor",
-        "Enciende una luz de esperanza",
-        "Oh, ven, oh, ven, Emanuel",
-        "Velad y orad",
-        "Viene el Señor",
-        "Caminamos hacia ti",
-        "Esperando en tu palabra",
-        "Alma de Cristo (Esperanza de Adviento)",
-        "Esperamos al Señor",
-        "Ya llega el Salvador",
-        "Vigilia de esperanza",
-        "María, puerta de Adviento",
-        "Pan de vida en el camino",
-        "El Señor está cerca",
-        "Ven, Espíritu de espera",
-        "Luz en el horizonte",
-        "Salmo de espera confiada",
-        "Preparen la mesa del Reino",
-        "Ven a habitar entre nosotros",
-        "El vigía y el alba",
-        "Preparen el corazón",
-        "Cordero que viene a salvar",
-        "Aleluya, prepara el camino",
-        "Salimos con esperanza",
-        "Gloria en la espera",
-        "El brote de Jesé",
-        "Conviértanse y crean",
-        "Voces en el desierto",
-        "Cantemos con alegría la espera",
-        "En tu mesa de promesa",
-        "Vayan a anunciar la luz",
-        "Llega el Señor de la paz",
-        "Abrid las puertas al que viene",
-        "En el silencio de la espera",
-        "Corona de luz y promesa",
-        "Pan de esperanza para el viaje",
-        "Enviados a preparar el camino",
-        "Ven, Salvador del mundo",
-        "El alba que se anuncia",
-        "Jóvenes en vigilia de Adviento",
-        "Prepara el pesebre del alma",
-        "Aclamamos al que viene",
-        "Pan de la espera y del encuentro",
-        "Con María en la dulce espera",
-        "Llevemos la luz de Adviento",
-        "Ven a sanar nuestra espera",
-        "Ofrenda de luz y camino",
-        "El Dios que viene a encontrarnos",
-        "Canto de los que aguardan"
-      ]);
-
-      const col = getTargetCollection();
-      const snapshot = await col.get();
-      const matchingDocs = snapshot.docs.filter(doc => generatedTitles.has((doc.data().title || "").trim()));
-
-      if (matchingDocs.length === 0) {
-        alert("No se encontraron canciones de ese lote generado en este apartado.");
-        return;
-      }
-
-      if (!confirm(`¿Seguro que querés eliminar ${matchingDocs.length} canciones generadas de Adviento? Esta acción no se puede deshacer.`)) {
-        return;
-      }
-
-      const chunkSize = 450;
-
-      try {
-        for (let i = 0; i < matchingDocs.length; i += chunkSize) {
-          const batch = db.batch();
-          matchingDocs.slice(i, i + chunkSize).forEach(doc => batch.delete(doc.ref));
-          await batch.commit();
-        }
-        selectedSongId = null;
-        renderViewer();
-        alert(`Listo: se eliminaron ${matchingDocs.length} canciones.`);
-      } catch (err) {
-        console.error(err);
-        alert("Error al eliminar en lote: " + err.message);
-      }
     }
 
     function renderList() {
