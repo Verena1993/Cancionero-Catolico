@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancionero Católico — Acordes y Repertorio Litúrgico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Merriweather:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f5;
+      --border: #dee2e6;
+      --text-main: #212529;
+      --text-muted: #6c757d;
+      --primary: #7c2d12;
+      --primary-hover: #5c1f0a;
+      --primary-light: #fef3c7;
+      --accent: #b45309;
+      --chord-color: #9a3412;
+      --danger: #dc2626;
+      --success: #15803d;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #5c1f0a 0%, #854d0e 100%);
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .brand h1 {
+      font-family: 'Merriweather', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.9rem;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn-light {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .btn-light:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-gold {
+      background: #f59e0b;
+      color: #1f2937;
+    }
+    .btn-gold:hover {
+      background: #fbbf24;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-outline:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger:hover {
+      background: #fecaca;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    .user-pill img {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+    }
+
+    /* Mode Tabs */
+    .mode-bar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 1.5rem;
+    }
+
+    .mode-bar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .tab-btn {
+      padding: 0.45rem 1rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1320px;
+      margin: 1.25rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 145px);
+    }
+
+    .sidebar-controls {
+      padding: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .search-input, .select-input, .form-control {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .search-input:focus, .select-input:focus, .form-control:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.12);
+    }
+
+    .alpha-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 0.45rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      justify-content: center;
+    }
+
+    .alpha-btn {
+      border: none;
+      background: transparent;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 2px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .alpha-btn:hover, .alpha-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .song-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .song-item {
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid var(--bg-subtle);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .song-item:hover {
+      background: #fffbeb;
+    }
+
+    .song-item.active {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+    }
+
+    .song-item-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .song-item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.25rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #fef3c7;
+      color: #92400e;
+      white-space: nowrap;
+    }
+
+    /* Main Viewer */
+    .viewer {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem 2rem;
+      min-height: 520px;
+    }
+
+    .viewer-header {
+      border-bottom: 2px solid var(--bg-subtle);
+      padding-bottom: 1rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .viewer-title h2 {
+      font-family: 'Merriweather', serif;
+      font-size: 1.55rem;
+      color: var(--primary);
+    }
+
+    .viewer-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .viewer-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      background: var(--bg-subtle);
+      padding: 0.55rem 0.85rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+    }
+
+    .tool-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding-right: 0.65rem;
+      border-right: 1px solid var(--border);
+    }
+
+    .tool-group:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .tool-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .song-sheet {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      padding: 0.5rem 0;
+    }
+
+    .chord-line {
+      color: var(--chord-color);
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .lyric-line {
+      color: var(--text-main);
+    }
+
+    .section-tag {
+      display: inline-block;
+      margin-top: 0.6rem;
+      margin-bottom: 0.15rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: #fffbeb;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3.5rem 1.5rem;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 0.85rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text-main);
+    }
+
+    textarea.form-control {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      min-height: 260px;
+      line-height: 1.5;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.9rem;
+    }
+
+    /* Atril / Fullscreen mode */
+    body.atril-mode header,
+    body.atril-mode .mode-bar,
+    body.atril-mode .sidebar {
+      display: none !important;
+    }
+
+    body.atril-mode .container {
+      grid-template-columns: 1fr;
+      max-width: 960px;
+    }
+
+    /* Print */
+    @media print {
+      header, .mode-bar, .sidebar, .viewer-tools, .no-print {
+        display: none !important;
+      }
+      .container {
+        display: block;
+        margin: 0;
+        padding: 0;
+      }
+      .viewer {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">✝</div>
+        <div>
+          <h1>Cancionero Católico</h1>
+          <p>Repertorio Litúrgico con Acordes &bull; Sincronizado en la Nube</p>
+        </div>
+      </div>
+
+      <div class="header-actions" id="authArea">
+        <button class="btn btn-gold" id="btnLogin" onclick="loginGoogle()">
+          Iniciar sesión con Google
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mode-bar">
+    <div class="mode-bar-inner">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBase" onclick="switchMode('base')">
+          📖 Catálogo Base Litúrgico
+        </button>
+        <button class="tab-btn" id="tabPersonal" onclick="switchMode('personal')">
+          🎸 Mi Cancionero Personal
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <button class="btn btn-primary btn-sm" id="btnNewSong" onclick="openModal()" style="display:none;">
+          + Nueva Canción
+        </button>
+        <button class="btn btn-outline btn-sm" id="btnSeed" onclick="seedInitialSongs()" style="display:none;">
+          ✨ Cargar cantos iniciales
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="exportJson()">
+          ⬇ Exportar .json
+        </button>
+        <label class="btn btn-outline btn-sm" style="margin:0;">
+          ⬆ Importar .json
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJson(event)" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-controls">
+        <input type="text" id="searchInput" class="search-input" placeholder="Buscar por título, autor o letra..." oninput="renderList()" />
+        <select id="categoryFilter" class="select-input" onchange="renderList()"></select>
+      </div>
+
+      <div class="alpha-bar" id="alphaBar"></div>
+
+      <div class="song-list" id="songList">
+        <div class="empty-state">Cargando canciones...</div>
+      </div>
+    </aside>
+
+    <!-- Viewer -->
+    <section class="viewer" id="viewer">
+      <div class="empty-state">
+        <h3>Seleccioná un canto de la lista</h3>
+        <p style="margin-top:0.5rem;">Podés filtrar por momento de la Misa, tiempo litúrgico o buscar por letra y acordes.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Crear / Editar Canción -->
+  <div class="modal-backdrop" id="songModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Nueva Canción</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+
+      <form id="songForm" onsubmit="saveSong(event)">
+        <input type="hidden" id="songId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="songTitle">Título del canto *</label>
+            <input type="text" id="songTitle" class="form-control" required placeholder="Ej: Pescador de Hombres" />
+          </div>
+          <div class="form-group">
+            <label for="songAuthor">Autor / Intérprete</label>
+            <input type="text" id="songAuthor" class="form-control" placeholder="Ej: Cesáreo Gabaráin" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="songCategory">Momento Litúrgico / Categoría *</label>
+            <select id="songCategory" class="select-input" required></select>
+          </div>
+          <div class="form-group">
+            <label for="songKey">Tonalidad original (opcional)</label>
+            <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D..." />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="songNotes">Notas litúrgicas / Ritmo / Cejilla (opcional)</label>
+          <input type="text" id="songNotes" class="form-control" placeholder="Ej: Cejilla en 2° traste • Ritmo de zamba" />
+        </div>
+
+        <div class="form-group">
+          <label for="songContent">Letra y Acordes * (podés poner acordes arriba de la letra o entre corchetes [C] [G])</label>
+          <textarea id="songContent" class="form-control" required placeholder="[ESTROFA]
+C             G          Am
+Tú has venido a la orilla,
+F                        G
+no has buscado ni a sabios ni a ricos..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Canción</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat v10 para archivo único HTML) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Configuración de Firebase del proyecto cancionero-catolico-b37c2
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJlyPerWYOUu2Q3Cp70tQhvYv82veB2JA",
+      authDomain: "cancionero-catolico-b37c2.firebaseapp.com",
+      projectId: "cancionero-catolico-b37c2",
+      storageBucket: "cancionero-catolico-b37c2.firebasestorage.app",
+      messagingSenderId: "547584133964",
+      appId: "1:547584133964:web:d713df0c1e3cbf65215de9",
+      measurementId: "G-Z1S2NYTHNV"
+    };
+
+    const ADMIN_EMAIL = "vereguglielmone@gmail.com";
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const CATEGORIES = [
+      "Entrada",
+      "Kyrie / Perdón",
+      "Gloria",
+      "Salmo / Meditación",
+      "Aleluya / Evangelio",
+      "Ofertorio",
+      "Santo",
+      "Cordero / Paz",
+      "Comunión",
+      "Acción de Gracias",
+      "Salida / Envío",
+      "Adoración / Santísimo",
+      "Espíritu Santo",
+      "María",
+      "Adviento",
+      "Navidad",
+      "Cuaresma",
+      "Semana Santa / Pascua",
+      "Misión / Jóvenes",
+      "Varios"
+    ];
+
+    const INITIAL_SONGS = [
+      {
+        title: "Vienen con Alegría",
+        author: "Cesáreo Gabaráin",
+        category: "Entrada",
+        key: "C",
+        notes: "Ritmo alegre de marcha",
+        content: `[ESTRIBILLO]
+C                                    C7
+Vienen con alegría, Señor,
+F                                    C
+cantando vienen con alegría, Señor,
+G7                                   C   Am
+los que caminan por la vida, Señor,
+D7                  G7               C
+sembrando tu paz y amor.
+
+[ESTROFA 1]
+C                                    G7
+Vienen trayendo la esperanza
+                                     C
+a un mundo cargado de ansiedad,
+                                     G7
+a un mundo que busca y que no alcanza
+                                     C
+caminos de amor y de amistad.`
+      },
+      {
+        title: "Hoy Perdóname",
+        author: "Tradicional Litúrgico",
+        category: "Kyrie / Perdón",
+        key: "C",
+        notes: "Arpegio suave",
+        content: `[ESTROFA 1]
+C         Am         F          G
+Hoy perdóname, hoy por siempre,
+C              C7            F          Fm
+sin mirar la mentira, lo vacío de nuestras vidas,
+C              Am            Dm         G7
+nuestra falta de amor y caridad.
+
+[ESTROFA 2]
+C         Am         F          G
+Hoy perdóname, hoy por siempre,
+C              C7            F          Fm
+aún sabiendo que he caído, que de Ti siempre había huido,
+C         G7         C
+hoy regreso arrepentido, vuelvo a Ti.`
+      },
+      {
+        title: "Gloria (Giombini)",
+        author: "Marcello Giombini",
+        category: "Gloria",
+        key: "C",
+        notes: "Acompañamiento rítmico",
+        content: `[ESTRIBILLO]
+C     G     Am    Em     F     C     G
+Gloria, Gloria, a Dios en el cielo
+C     G     Am    Em     F   G     C
+y en la tierra a los hombres paz.
+
+[ESTROFA]
+C                 G
+Te alabamos y te bendecimos,
+Am                Em
+te adoramos y glorificamos,
+F                 C
+y nosotros hoy te damos gracias
+D7                G
+por tu grande y eterna gloria.`
+      },
+      {
+        title: "Te Presentamos el Vino y el Pan",
+        author: "Juan A. Espinosa",
+        category: "Ofertorio",
+        key: "D",
+        notes: "Ritmo tranquilo",
+        content: `[ESTRIBILLO]
+D              G         D
+Te presentamos el vino y el pan,
+G          D       A7        D
+bendito seas por siempre, Señor.
+
+[ESTROFA 1]
+D              G         D
+Bendito seas, Señor,
+G                    D
+por este pan que nos diste,
+G                 D        Bm
+fruto de la tierra y del trabajo
+E7         A7
+de los hombres.`
+      },
+      {
+        title: "Santo (Zamba)",
+        author: "Folklore Litúrgico Argentino",
+        category: "Santo",
+        key: "Am",
+        notes: "Rasgueo de zamba",
+        content: `[ESTROFA]
+Am          E7          Am
+Santo, Santo, Santo es el Señor,
+A7                      Dm
+Dios del universo, Santo es el Señor.
+G7                      C
+Llenos están el cielo y la tierra
+E7                      Am
+de tu gloria, Hosanna.
+
+[ESTRIBILLO]
+A7                      Dm
+Hosanna, Hosanna, Hosanna en el cielo.
+G7                      C
+Hosanna, Hosanna, Hosanna en el cielo.
+E7                      Am
+Bendito el que viene en nombre del Señor.`
+      },
+      {
+        title: "Pescador de Hombres",
+        author: "Cesáreo Gabaráin",
+        category: "Comunión",
+        key: "C",
+        notes: "Cejilla opcional según registro vocal",
+        content: `[ESTROFA 1]
+C             G7         Am
+Tú has venido a la orilla,
+F                        G7
+no has buscado ni a sabios ni a ricos,
+C             G7         C    C7
+tan sólo quieres que yo te siga.
+
+[ESTRIBILLO]
+F             G7         C    Am
+Señor, me has mirado a los ojos,
+Dm            G7         C    C7
+sonriendo has dicho mi nombre.
+F             G7         C    Am
+En la arena he dejado mi barca,
+Dm            G7         C
+junto a Ti buscaré otro mar.`
+      },
+      {
+        title: "Alma Misionera",
+        author: "Enrique Brasil",
+        category: "Salida / Envío",
+        key: "G",
+        notes: "Rasgueo balada",
+        content: `[ESTROFA 1]
+G             D          Em
+Señor, toma mi vida nueva
+C                        G
+antes de que la espera
+              D
+desgaste años en mí.
+G             D          Em
+Estoy dispuesto a lo que quieras,
+C                        G
+no importa lo que sea,
+      D       G   D7
+Tú llámame a servir.
+
+[ESTRIBILLO]
+G             D
+Llévame donde los hombres
+Em            C
+necesiten tus palabras,
+G                        D
+necesiten mis ganas de vivir.`
+      },
+      {
+        title: "Junto a Ti María",
+        author: "Kairoi",
+        category: "María",
+        key: "D",
+        notes: "Arpegio o rasgueo suave",
+        content: `[ESTROFA 1]
+D             A          Bm
+Junto a Ti, María,
+F#m                      G
+como un niño quiero estar,
+D                        Em
+tómame en tus brazos,
+              A7
+guíame en mi caminar.
+
+[ESTRIBILLO]
+D             A          Bm
+Madre, Madre,
+F#m           G          D
+Madre, Madre.
+Em            A7         D
+Madre, Madre.`
+      },
+      {
+        title: "Ven Espíritu Santo",
+        author: "Baruch",
+        category: "Espíritu Santo",
+        key: "C",
+        notes: "Ideal para adoración o Pentecostés",
+        content: `[ESTRIBILLO]
+C             G          Am
+Ven, Espíritu Santo,
+F             Dm         G7
+ven a iluminar
+C             G          Am
+nuestras inteligencias
+F             G7         C
+y a preservarnos del mal.`
+      }
+    ];
+
+    let currentUser = null;
+    let currentMode = "base"; // 'base' o 'personal'
+    let baseSongs = [];
+    let personalSongs = [];
+    let selectedSongId = null;
+    let selectedLetter = "TODAS";
+    let transposeSteps = 0;
+    let scrollInterval = null;
+    let scrollSpeed = 0; // 0 = apagado, 1 = lento, 2 = medio, 3 = rápido
+    let unsubscribeBase = null;
+    let unsubscribePersonal = null;
+
+    // Inicializar selectores y barra alfabética
+    function initUI() {
+      const catSelect = document.getElementById("songCategory");
+      CATEGORIES.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        catSelect.appendChild(opt);
+      });
+
+      const alphaBar = document.getElementById("alphaBar");
+      const letters = ["TODAS", ..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("")];
+      letters.forEach(l => {
+        const btn = document.createElement("button");
+        btn.className = "alpha-btn" + (l === "TODAS" ? " active" : "");
+        btn.textContent = l;
+        btn.onclick = () => {
+          selectedLetter = l;
+          document.querySelectorAll(".alpha-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderList();
+        };
+        alphaBar.appendChild(btn);
+      });
+
+      updateCategoryDropdown();
+    }
+
+    // Autenticación Google
+    function loginGoogle() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider).catch(err => {
+        console.error(err);
+        alert("No se pudo iniciar sesión: " + err.message);
+      });
+    }
+
+    function logoutGoogle() {
+      auth.signOut();
+    }
+
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      const authArea = document.getElementById("authArea");
+
+      if (user) {
+        authArea.innerHTML = `
+          <div class="user-pill">
+            ${user.photoURL ? `<img src="${user.photoURL}" alt="Avatar" />` : ""}
+            <span>${user.displayName || user.email}</span>
+          </div>
+          <button class="btn btn-light btn-sm" onclick="logoutGoogle()">Salir</button>
+        `;
+        listenPersonalSongs(user.uid);
+      } else {
+        authArea.innerHTML = `
+          <button class="btn btn-gold" onclick="loginGoogle()">
+            Iniciar sesión con Google
+          </button>
+        `;
+        if (unsubscribePersonal) unsubscribePersonal();
+        personalSongs = [];
+        if (currentMode === "personal") {
+          switchMode("base");
+        }
+      }
+      updateActionButtons();
+      renderList();
+      renderViewer();
+    });
+
+    // Escuchar Catálogo Base en tiempo real
+    function listenBaseSongs() {
+      unsubscribeBase = db.collection("canciones_base").orderBy("title").onSnapshot(
+        snapshot => {
+          baseSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          updateActionButtons();
+          updateCategoryDropdown();
+          renderList();
+          renderViewer();
+        },
+        err => {
+          console.error("Error leyendo canciones_base:", err);
+          document.getElementById("songList").innerHTML = `
+            <div class="empty-state">
+              No se pudo conectar con Firestore.<br/>
+              Verificá que hayas publicado las Reglas de Firestore.
+            </div>
+          `;
+        }
+      );
+    }
+
+    // Escuchar Cancionero Personal del usuario
+    function listenPersonalSongs(uid) {
+      if (unsubscribePersonal) unsubscribePersonal();
+      unsubscribePersonal = db
+        .collection("usuarios")
+        .doc(uid)
+        .collection("canciones")
+        .orderBy("title")
+        .onSnapshot(snapshot => {
+          personalSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          updateActionButtons();
+          updateCategoryDropdown();
+          renderList();
+          renderViewer();
+        });
+    }
+
+    function switchMode(mode) {
+      if (mode === "personal" && !currentUser) {
+        loginGoogle();
+        return;
+      }
+      currentMode = mode;
+      selectedSongId = null;
+      transposeSteps = 0;
+      stopAutoScroll();
+
+      document.getElementById("tabBase").classList.toggle("active", mode === "base");
+      document.getElementById("tabPersonal").classList.toggle("active", mode === "personal");
+
+      updateActionButtons();
+      updateCategoryDropdown();
+      renderList();
+      renderViewer();
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.email === ADMIN_EMAIL;
+    }
+
+    function canEditCurrentMode() {
+      if (currentMode === "personal") return !!currentUser;
+      if (currentMode === "base") return isAdmin();
+      return false;
+    }
+
+    function updateActionButtons() {
+      const btnNew = document.getElementById("btnNewSong");
+      const btnSeed = document.getElementById("btnSeed");
+      const activeList = currentMode === "base" ? baseSongs : personalSongs;
+
+      btnNew.style.display = canEditCurrentMode() ? "inline-flex" : "none";
+      btnSeed.style.display = canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
+    }
+
+    function updateCategoryDropdown() {
+      const filter = document.getElementById("categoryFilter");
+      const currentVal = filter.value || "TODAS";
+      const list = currentMode === "base" ? baseSongs : personalSongs;
+
+      filter.innerHTML = `<option value="TODAS">Todas las categorías (${list.length})</option>`;
+      CATEGORIES.forEach(cat => {
+        const count = list.filter(s => s.category === cat).length;
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = `${cat} (${count})`;
+        filter.appendChild(opt);
+      });
+      filter.value = currentVal;
+    }
+
+    function renderList() {
+      const listContainer = document.getElementById("songList");
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const cat = document.getElementById("categoryFilter").value;
+      const source = currentMode === "base" ? baseSongs : personalSongs;
+
+      const filtered = source.filter(song => {
+        const matchesCat = cat === "TODAS" || song.category === cat;
+        const matchesLetter =
+          selectedLetter === "TODAS" ||
+          (song.title && song.title.trim().toUpperCase().startsWith(selectedLetter));
+        const matchesQuery =
+          !query ||
+          (song.title && song.title.toLowerCase().includes(query)) ||
+          (song.author && song.author.toLowerCase().includes(query)) ||
+          (song.content && song.content.toLowerCase().includes(query));
+        return matchesCat && matchesLetter && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="empty-state">
+            No hay canciones que coincidan con este filtro.
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filtered
+        .map(
+          song => `
+        <div class="song-item ${song.id === selectedSongId ? "active" : ""}" onclick="selectSong('${song.id}')">
+          <div class="song-item-title">${escapeHtml(song.title)}</div>
+          <div class="song-item-meta">
+            <span>${escapeHtml(song.author || "Tradicional")}</span>
+            <span class="badge">${escapeHtml(song.category)}</span>
+          </div>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    function selectSong(id) {
+      selectedSongId = id;
+      transposeSteps = 0;
+      stopAutoScroll();
+      renderList();
+      renderViewer();
+    }
+
+    // Transposición de acordes
+    const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const FLAT_TO_SHARP = {
+      Db: "C#",
+      Eb: "D#",
+      Gb: "F#",
+      Ab: "G#",
+      Bb: "A#"
+    };
+
+    function transposeChordToken(token, steps) {
+      if (steps === 0) return token;
+      return token.replace(/\b([A-G][#b]?)([^\/\s\]]*)(?:\/([A-G][#b]?))?/g, (match, root, suffix, bass) => {
+        const shift = note => {
+          const norm = FLAT_TO_SHARP[note] || note;
+          const idx = NOTES_SHARP.indexOf(norm);
+          if (idx === -1) return note;
+          const nextIdx = (idx + steps + 120) % 12;
+          return NOTES_SHARP[nextIdx];
+        };
+        const newRoot = shift(root);
+        const newBass = bass ? "/" + shift(bass) : "";
+        return newRoot + suffix + newBass;
+      });
+    }
+
+    function isChordLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("[")) return false;
+      const tokens = trimmed.split(/\s+/);
+      const chordRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/;
+      const chordCount = tokens.filter(t => chordRegex.test(t)).length;
+      return chordCount > 0 && chordCount / tokens.length >= 0.6;
+    }
+
+    // Soporta tanto acordes arriba de la letra como formato ChordPro [Am]Letra
+    function formatSongContent(raw, steps) {
+      const lines = raw.split("\n");
+      const output = [];
+
+      for (let line of lines) {
+        const trimmed = line.trim();
+
+        // Etiqueta de sección [ESTRIBILLO], [ESTROFA 1]
+        if (/^\[[^\]]+\]$/.test(trimmed) && !/^\[[A-G][#b]?/.test(trimmed)) {
+          output.push(`<span class="section-tag">${escapeHtml(trimmed.slice(1, -1))}</span>`);
+          continue;
+        }
+
+        // Formato ChordPro inline: [C]Hola [G]mundo
+        if (/\[[A-G][#b]?[^\]]*\]/.test(line)) {
+          let chordLine = "";
+          let lyricLine = "";
+          let i = 0;
+          while (i < line.length) {
+            if (line[i] === "[") {
+              const end = line.indexOf("]", i);
+              if (end !== -1) {
+                const rawChord = line.slice(i + 1, end);
+                const transposed = transposeChordToken(rawChord, steps);
+                while (chordLine.length < lyricLine.length) chordLine += " ";
+                chordLine += transposed + " ";
+                i = end + 1;
+                continue;
+              }
+            }
+            lyricLine += line[i];
+            i++;
+          }
+          if (chordLine.trim()) {
+            output.push(`<div class="chord-line">${escapeHtml(chordLine)}</div>`);
+          }
+          output.push(`<div class="lyric-line">${escapeHtml(lyricLine)}</div>`);
+          continue;
+        }
+
+        // Línea de acordes sobre la letra
+        if (isChordLine(line)) {
+          const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/g, m =>
+            transposeChordToken(m, steps)
+          );
+          output.push(`<div class="chord-line">${escapeHtml(transposedLine)}</div>`);
+        } else {
+          output.push(`<div class="lyric-line">${escapeHtml(line || " ")}</div>`);
+        }
+      }
+
+      return output.join("");
+    }
+
+    function renderViewer() {
+      const viewer = document.getElementById("viewer");
+      const source = currentMode === "base" ? baseSongs : personalSongs;
+      const song = source.find(s => s.id === selectedSongId);
+
+      if (!song) {
+        viewer.innerHTML = `
+          <div class="empty-state">
+            <h3>${currentMode === "base" ? "Catálogo Base Litúrgico" : "Mi Cancionero Personal"}</h3>
+            <p style="margin-top:0.5rem;">Seleccioná una canción del listado izquierdo para ver su letra y acordes.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const canEdit = canEditCurrentMode();
+      const showCopyToPersonal = currentMode === "base" && currentUser;
+
+      viewer.innerHTML = `
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <h2>${escapeHtml(song.title)}</h2>
+            <div class="viewer-subtitle">
+              <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
+              <span class="badge">${escapeHtml(song.category)}</span>
+              ${song.key ? `<span><strong>Tono base:</strong> ${escapeHtml(song.key)}</span>` : ""}
+              ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
+            </div>
+          </div>
+
+          <div class="no-print" style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            ${
+              showCopyToPersonal
+                ? `<button class="btn btn-primary btn-sm" onclick="copyToPersonal('${song.id}')">＋ Copiar a mi cancionero</button>`
+                : ""
+            }
+            ${
+              canEdit
+                ? `
+              <button class="btn btn-outline btn-sm" onclick="openModal('${song.id}')">✎ Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteSong('${song.id}')">🗑 Eliminar</button>
+            `
+                : ""
+            }
+          </div>
+        </div>
+
+        <div class="viewer-tools no-print">
+          <div class="tool-group">
+            <span class="tool-label">Tono:</span>
+            <button class="btn btn-outline btn-sm" onclick="changeTranspose(-1)">-1</button>
+            <strong style="min-width:28px; text-align:center; font-size:0.85rem;">${
+              transposeSteps > 0 ? "+" + transposeSteps : transposeSteps
+            }</strong>
+            <button class="btn btn-outline btn-sm" onclick="changeTranspose(1)">+1</button>
+            ${
+              transposeSteps !== 0
+                ? `<button class="btn btn-outline btn-sm" onclick="resetTranspose()">Reset</button>`
+                : ""
+            }
+          </div>
+
+          <div class="tool-group">
+            <span class="tool-label">Auto-scroll:</span>
+            <button class="btn ${scrollSpeed > 0 ? "btn-primary" : "btn-outline"} btn-sm" onclick="cycleAutoScroll()">
+              ${scrollSpeed === 0 ? "▶ Iniciar" : scrollSpeed === 1 ? "Lento" : scrollSpeed === 2 ? "Medio" : "Rápido"}
+            </button>
+            ${
+              scrollSpeed > 0
+                ? `<button class="btn btn-outline btn-sm" onclick="stopAutoScroll()">⏹</button>`
+                : ""
+            }
+          </div>
+
+          <div class="tool-group">
+            <button class="btn btn-outline btn-sm" onclick="toggleAtril()">📖 Modo Atril</button>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Imprimir / PDF</button>
+          </div>
+        </div>
+
+        <div class="song-sheet">${formatSongContent(song.content || "", transposeSteps)}</div>
+      `;
+    }
+
+    function changeTranspose(delta) {
+      transposeSteps += delta;
+      renderViewer();
+    }
+
+    function resetTranspose() {
+      transposeSteps = 0;
+      renderViewer();
+    }
+
+    function cycleAutoScroll() {
+      scrollSpeed = (scrollSpeed + 1) % 4;
+      if (scrollInterval) clearInterval(scrollInterval);
+      if (scrollSpeed > 0) {
+        const stepMs = scrollSpeed === 1 ? 65 : scrollSpeed === 2 ? 38 : 20;
+        scrollInterval = setInterval(() => {
+          window.scrollBy(0, 1);
+        }, stepMs);
+      }
+      renderViewer();
+    }
+
+    function stopAutoScroll() {
+      scrollSpeed = 0;
+      if (scrollInterval) {
+        clearInterval(scrollInterval);
+        scrollInterval = null;
+      }
+      renderViewer();
+    }
+
+    function toggleAtril() {
+      document.body.classList.toggle("atril-mode");
+    }
+
+    // CRUD en Firestore
+    function getTargetCollection() {
+      if (currentMode === "base") {
+        return db.collection("canciones_base");
+      }
+      return db.collection("usuarios").doc(currentUser.uid).collection("canciones");
+    }
+
+    function openModal(id = null) {
+      const modal = document.getElementById("songModal");
+      const form = document.getElementById("songForm");
+      form.reset();
+
+      if (id) {
+        const source = currentMode === "base" ? baseSongs : personalSongs;
+        const song = source.find(s => s.id === id);
+        if (!song) return;
+        document.getElementById("modalTitle").textContent = "Editar Canción";
+        document.getElementById("songId").value = song.id;
+        document.getElementById("songTitle").value = song.title || "";
+        document.getElementById("songAuthor").value = song.author || "";
+        document.getElementById("songCategory").value = song.category || CATEGORIES[0];
+        document.getElementById("songKey").value = song.key || "";
+        document.getElementById("songNotes").value = song.notes || "";
+        document.getElementById("songContent").value = song.content || "";
+      } else {
+        document.getElementById("modalTitle").textContent =
+          currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Mi Cancionero)";
+        document.getElementById("songId").value = "";
+      }
+
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("songModal").classList.remove("open");
+    }
+
+    async function saveSong(e) {
+      e.preventDefault();
+      if (!canEditCurrentMode()) return;
+
+      const id = document.getElementById("songId").value;
+      const data = {
+        title: document.getElementById("songTitle").value.trim(),
+        author: document.getElementById("songAuthor").value.trim(),
+        category: document.getElementById("songCategory").value,
+        key: document.getElementById("songKey").value.trim(),
+        notes: document.getElementById("songNotes").value.trim(),
+        content: document.getElementById("songContent").value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        const col = getTargetCollection();
+        if (id) {
+          await col.doc(id).update(data);
+        } else {
+          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+          const docRef = await col.add(data);
+          selectedSongId = docRef.id;
+        }
+        closeModal();
+      } catch (err) {
+        console.error(err);
+        alert("Error al guardar la canción: " + err.message);
+      }
+    }
+
+    async function deleteSong(id) {
+      if (!canEditCurrentMode()) return;
+      if (!confirm("¿Seguro que querés eliminar esta canción?")) return;
+      try {
+        await getTargetCollection().doc(id).delete();
+        if (selectedSongId === id) selectedSongId = null;
+        renderViewer();
+      } catch (err) {
+        alert("Error al eliminar: " + err.message);
+      }
+    }
+
+    async function copyToPersonal(id) {
+      if (!currentUser) {
+        loginGoogle();
+        return;
+      }
+      const song = baseSongs.find(s => s.id === id);
+      if (!song) return;
+
+      try {
+        const { id: _oldId, ...rest } = song;
+        rest.copiedFromBase = true;
+        rest.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        const docRef = await db
+          .collection("usuarios")
+          .doc(currentUser.uid)
+          .collection("canciones")
+          .add(rest);
+
+        alert(`"${song.title}" se copió a Mi Cancionero Personal.`);
+        switchMode("personal");
+        selectedSongId = docRef.id;
+        renderViewer();
+      } catch (err) {
+        alert("No se pudo copiar la canción: " + err.message);
+      }
+    }
+
+    async function seedInitialSongs() {
+      if (!canEditCurrentMode()) return;
+      try {
+        const col = getTargetCollection();
+        const batch = db.batch();
+        INITIAL_SONGS.forEach(song => {
+          const ref = col.doc();
+          batch.set(ref, {
+            ...song,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+        await batch.commit();
+        alert("¡Se cargaron los 9 cantos litúrgicos iniciales!");
+      } catch (err) {
+        alert("Error al cargar cantos iniciales: " + err.message);
+      }
+    }
+
+    // Exportar e Importar JSON
+    function exportJson() {
+      const source = currentMode === "base" ? baseSongs : personalSongs;
+      const cleanData = source.map(({ title, author, category, key, notes, content }) => ({
+        title,
+        author: author || "",
+        category: category || "Varios",
+        key: key || "",
+        notes: notes || "",
+        content: content || ""
+      }));
+
+      const blob = new Blob([JSON.stringify(cleanData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = currentMode === "base" ? "catalogo-liturgico-base.json" : "mi-cancionero-catolico.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!canEditCurrentMode()) {
+        alert("Iniciá sesión con Google y entrá en 'Mi Cancionero Personal' para importar tus canciones.");
+        event.target.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error("El archivo debe contener una lista de canciones.");
+
+          const col = getTargetCollection();
+          const batch = db.batch();
+          parsed.forEach(item => {
+            if (item.title && item.content) {
+              const ref = col.doc();
+              batch.set(ref, {
+                title: item.title,
+                author: item.author || "",
+                category: CATEGORIES.includes(item.category) ? item.category : "Varios",
+                key: item.key || "",
+                notes: item.notes || "",
+                content: item.content,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            }
+          });
+          await batch.commit();
+          alert(`Se importaron ${parsed.length} canciones correctamente.`);
+        } catch (err) {
+          alert("Error al importar el archivo .json: " + err.message);
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    initUI();
+    listenBaseSongs();
+  </script>
+</body>
+</html>
