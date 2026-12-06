@@ -1124,7 +1124,7 @@
     <div class="mode-bar-inner">
       <div class="tabs">
         <button type="button" class="tab-btn active" id="tabBase" onclick="switchMode('base')">
-          📖 Catálogo Base Litúrgico
+          📖 Cancionero Base
         </button>
         <button type="button" class="tab-btn" id="tabPersonal" onclick="switchMode('personal')">
           🎸 Mis Cancioneros
@@ -2808,7 +2808,7 @@ sembrando tu paz y amor.`
           <select id="addSongSelect" class="select-input" style="flex:1; min-width:220px;">
             <option value="">Seleccioná una canción para sumar a este apartado...</option>
             ${personalOpts ? `<optgroup label="Mis Cancioneros">${personalOpts}</optgroup>` : ""}
-            ${baseOpts ? `<optgroup label="Catálogo Base Litúrgico">${baseOpts}</optgroup>` : ""}
+            ${baseOpts ? `<optgroup label="Cancionero Base">${baseOpts}</optgroup>` : ""}
           </select>
           <button type="button" class="btn btn-primary btn-sm" onclick="addSongToCurrentPlaylist()">+ Sumar al apartado</button>
         </div>
@@ -2956,6 +2956,11 @@ sembrando tu paz y amor.`
       const song = getActiveSongObject();
       if (!song) return;
 
+      if (srcMode !== "personal" || !canEditCurrentMode()) {
+        alert("El guardado de tono y notas está disponible en tus cancioneros personales.");
+        return;
+      }
+
       const textarea = document.getElementById("inlineSongNoteInput");
       const updatedNote = textarea ? textarea.value : (song.longNotes || "");
       const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
@@ -2965,20 +2970,13 @@ sembrando tu paz y amor.`
 
       const updatedContent = transposePlainTextContent(song.content || "", transposeSemitones);
 
-      const isPersonal = srcMode === "personal";
-      if (isPersonal && !currentUser) {
+      if (!currentUser) {
         loginGoogle();
-        return;
-      }
-      if (!isPersonal && !isAdmin()) {
-        alert("Solo la cuenta administradora puede modificar el Catálogo Base; usá '+ Copiar a mi cancionero' para guardar este tono y tus notas en tu cancionero.");
         return;
       }
 
       try {
-        const col = isPersonal
-          ? db.collection("usuarios").doc(currentUser.uid).collection("canciones")
-          : db.collection("canciones_base");
+        const col = db.collection("usuarios").doc(currentUser.uid).collection("canciones");
 
         await col.doc(songId).update({
           key: newKey,
@@ -3571,7 +3569,7 @@ sembrando tu paz y amor.`
       if (!song) {
         viewer.innerHTML = `
           <div class="empty-state">
-            <h3>${currentMode === "base" ? "Catálogo Base Litúrgico" : "Mis Cancioneros"}</h3>
+            <h3>${currentMode === "base" ? "Cancionero Base" : "Mis Cancioneros"}</h3>
             <p style="margin-top:0.65rem;">Seleccioná una canción del listado izquierdo para ver su letra y acordes.</p>
           </div>
         `;
@@ -3612,26 +3610,21 @@ sembrando tu paz y amor.`
 
       const mediaHtml = buildSongMediaHtml(song);
 
-      const canSaveInlineNote =
-        (effectiveSrcMode === "personal" && canEditCurrentMode()) ||
-        (effectiveSrcMode === "base" && isAdmin());
-
-      const inlineNotesHtml = `
+      const inlineNotesHtml =
+        effectiveSrcMode === "personal" && canEditCurrentMode()
+          ? `
         <div class="notes-box no-print">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <strong>📝 Notas de la canción</strong>
             <span id="inlineNoteStatus" style="font-size:0.78rem; color:var(--success); font-weight:600;"></span>
           </div>
-          <textarea id="inlineSongNoteInput" class="inline-note-textarea" placeholder="Escribí acá notas rápidas sobre esta canción (arreglo, entrada, coro, tono)..." ${canSaveInlineNote ? "" : "readonly"}>${escapeHtml(song.longNotes || "")}</textarea>
+          <textarea id="inlineSongNoteInput" class="inline-note-textarea" placeholder="Escribí acá notas rápidas sobre esta canción (arreglo, entrada, coro, tono)...">${escapeHtml(song.longNotes || "")}</textarea>
           <div class="inline-note-actions">
-            ${
-              canSaveInlineNote
-                ? `<button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentToneAndNotes('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}')">Guardar tono (${escapeHtml(activeToneStr)}) y notas</button>`
-                : `<span style="font-size:0.78rem; color:var(--text-muted);">${currentUser ? "Usá '+ Copiar a mi cancionero' para guardar este tono y tus notas en tu cancionero." : "Iniciá sesión con Google para editar."}</span>`
-            }
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentToneAndNotes('${escapeAttribute(song.id)}', '${escapeAttribute(effectiveSrcMode)}')">Guardar tono (${escapeHtml(activeToneStr)}) y notas</button>
           </div>
         </div>
-      `;
+      `
+          : "";
 
       const hasToneChanges = transposeSemitones !== 0 || modeShift !== "none";
 
@@ -3642,7 +3635,7 @@ sembrando tu paz y amor.`
             <div class="viewer-subtitle">
               <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
               <div class="badges-wrap">${badgesHtml}</div>
-              ${song.key ? `<span><strong>Tono guardado:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
+              ${song.key ? `<span><strong>Tono:</strong> ${escapeHtml(transposeChordToken(song.key, 0))}</span>` : ""}
               ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
             </div>
           </div>
@@ -3922,7 +3915,7 @@ sembrando tu paz y amor.`
         }
       } else {
         document.getElementById("modalTitle").textContent =
-          currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Cancionero)";
+          currentMode === "base" ? "Nueva Canción (Cancionero Base)" : "Nueva Canción (Cancionero)";
         document.getElementById("songId").value = "";
         selectedModalCategories = new Set();
         modalAudioSrc = "";
@@ -4003,7 +3996,6 @@ sembrando tu paz y amor.`
 
       const activeToneStr = getCurrentTransposedToneString(song);
       const transposedContent = transposePlainTextContent(song.content || "", transposeSemitones);
-      const liveNoteVal = document.getElementById("inlineSongNoteInput")?.value ?? (song.longNotes || "");
 
       try {
         const { id: _oldId, ...rest } = song;
@@ -4012,7 +4004,7 @@ sembrando tu paz y amor.`
         rest.categories = cats;
         rest.key = activeToneStr || song.key || "";
         rest.content = transposedContent;
-        rest.longNotes = liveNoteVal;
+        rest.longNotes = song.longNotes || "";
         rest.youtubeUrl = song.youtubeUrl || "";
         rest.spotifyUrl = song.spotifyUrl || "";
         rest.audioSrc = song.audioSrc || "";
@@ -4078,7 +4070,7 @@ sembrando tu paz y amor.`
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = currentMode === "base" ? "catalogo-liturgico-base.json" : "mi-cancionero-catolico.json";
+      a.download = currentMode === "base" ? "cancionero-base.json" : "mi-cancionero-catolico.json";
       a.click();
       URL.revokeObjectURL(url);
     }
