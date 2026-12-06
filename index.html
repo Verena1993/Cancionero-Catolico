@@ -641,6 +641,26 @@
       gap: 0.75rem;
     }
 
+    .photo-drop-box {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      background: var(--bg-surface);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .photo-preview-img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+    }
+
     .media-section {
       display: flex;
       flex-direction: column;
@@ -1130,13 +1150,17 @@
         <button type="button" class="btn btn-primary btn-sm" id="btnNewSong" onclick="openModal()" style="display:none;">
           + Nueva Canción
         </button>
+        <label class="btn btn-outline btn-sm" id="btnPhotoSong" style="margin:0; display:none;" title="Agregar canción desde una foto o captura de pantalla">
+          📷 Desde foto / captura
+          <input type="file" id="songPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
+        </label>
         <button type="button" class="btn btn-outline btn-sm" id="btnSeed" onclick="seedInitialSongs()" style="display:none;">
           ✨ Cargar cantos iniciales
         </button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnExportJson" onclick="exportJson()">
+        <button type="button" class="btn btn-outline btn-sm" id="btnExportJson" onclick="exportJson()" style="display:none;">
           ⬇ Exportar .json
         </button>
-        <label class="btn btn-outline btn-sm" id="btnImportJson" style="margin:0;">
+        <label class="btn btn-outline btn-sm" id="btnImportJson" style="margin:0; display:none;">
           ⬆ Importar .json
           <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJson(event)" />
         </label>
@@ -1223,6 +1247,37 @@
     </button>
   </div>
 
+  <!-- Modal Convertir Foto / Captura a Canción -->
+  <div class="modal-backdrop" id="photoConvertModal">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <h3>📷 Convertir foto o captura a formato de canción</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closePhotoConvertModal()">✕</button>
+      </div>
+
+      <div class="photo-drop-box">
+        <img id="photoConvertPreview" class="photo-preview-img" alt="Vista previa de captura o foto" style="display:none;" />
+        <p id="photoConvertStatus" style="font-size:0.86rem; font-weight:600; color:var(--primary);">
+          Seleccioná una foto o captura de pantalla con la letra y los acordes...
+        </p>
+        <label class="btn btn-primary btn-sm" style="margin:0;">
+          Elegir foto o captura
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
+        </label>
+      </div>
+
+      <div class="form-group" style="margin-top:1rem;">
+        <label for="photoRawOcrText">Texto leído desde la imagen (podés corregirlo antes de convertir)</label>
+        <textarea id="photoRawOcrText" class="form-control notes-textarea" style="min-height:130px; font-family:'JetBrains Mono', monospace;" placeholder="Acá aparecerá el texto reconocido de la foto o captura..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closePhotoConvertModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="applyPhotoOcrToSongModal()">✨ Pasar a formato de canción</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Formación de Acorde -->
   <div class="modal-backdrop" id="chordInfoModal" onclick="if(event.target===this) closeChordInfoModal();">
     <div class="modal" style="max-width:480px;">
@@ -1261,7 +1316,7 @@
     </div>
   </div>
 
-  <!-- Modal Compartir Cancionero (Lectura / Edición por usuario + enlace) -->
+  <!-- Modal Compartir Cancionero -->
   <div class="modal-backdrop" id="shareSongbookModal">
     <div class="modal" style="max-width:580px;">
       <div class="modal-header">
@@ -1390,10 +1445,11 @@ no has buscado ni a sabios ni a ricos..."></textarea>
     </div>
   </div>
 
-  <!-- Firebase SDK (Compat v10 para archivo único HTML) -->
+  <!-- Firebase SDK (Compat v10 para archivo único HTML) + Tesseract OCR para fotos/capturas -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -2178,6 +2234,7 @@ sembrando tu paz y amor.`
 
     function updateActionButtons() {
       const btnNewSong = document.getElementById("btnNewSong");
+      const btnPhotoSong = document.getElementById("btnPhotoSong");
       const btnNewSongbook = document.getElementById("btnNewSongbook");
       const btnShareSongbook = document.getElementById("btnShareSongbook");
       const btnNewPlaylist = document.getElementById("btnNewPlaylist");
@@ -2194,9 +2251,159 @@ sembrando tu paz y amor.`
       btnShareSongbook.style.display = isPersonalTab && currentUser ? "inline-flex" : "none";
       btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
       btnNewSong.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
+      btnPhotoSong.style.display = isPersonalTab && canEditCurrentMode() ? "inline-flex" : "none";
       btnSeed.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
-      btnExport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
-      btnImport.style.display = !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
+      btnExport.style.display = isAdmin() && !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
+      btnImport.style.display = isAdmin() && !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
+    }
+
+    function openPhotoConvertModal() {
+      if (!canEditCurrentMode()) {
+        alert("Seleccioná un cancionero donde tengas permiso para agregar canciones.");
+        return;
+      }
+      document.getElementById("photoConvertPreview").style.display = "none";
+      document.getElementById("photoRawOcrText").value = "";
+      document.getElementById("photoConvertStatus").textContent =
+        "Seleccioná una foto o captura de pantalla con la letra y los acordes...";
+      document.getElementById("photoConvertModal").classList.add("open");
+    }
+
+    function closePhotoConvertModal() {
+      document.getElementById("photoConvertModal").classList.remove("open");
+    }
+
+    async function handleSongPhotoUpload(event) {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+
+      if (!canEditCurrentMode()) {
+        alert("No tenés permiso para agregar canciones en este cancionero.");
+        return;
+      }
+
+      const modal = document.getElementById("photoConvertModal");
+      const preview = document.getElementById("photoConvertPreview");
+      const statusEl = document.getElementById("photoConvertStatus");
+      const ocrArea = document.getElementById("photoRawOcrText");
+
+      modal.classList.add("open");
+      const dataUrl = URL.createObjectURL(file);
+      preview.src = dataUrl;
+      preview.style.display = "block";
+      statusEl.textContent = "⏳ Leyendo la imagen y reconociendo texto...";
+
+      try {
+        if (!window.Tesseract) {
+          throw new Error("El lector de imágenes no cargó. Verificá tu conexión e intentá de nuevo.");
+        }
+        const result = await window.Tesseract.recognize(file, "spa", {
+          logger: m => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              statusEl.textContent = `⏳ Reconociendo texto de la captura (${Math.round(m.progress * 100)}%)...`;
+            }
+          }
+        });
+        const recognized = (result?.data?.text || "").trim();
+        ocrArea.value = recognized;
+        statusEl.textContent = recognized
+          ? "✓ Texto leído. Revisalo o tocá 'Pasar a formato de canción'."
+          : "No se detectó texto claro; podés escribir o pegar lo que ves en la foto.";
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "No se pudo leer automáticamente la imagen; podés escribir el texto manualmente.";
+      }
+    }
+
+    function normalizeLatinChordToAmerican(token) {
+      const m = token.match(/^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)([#b]?)(.*)$/);
+      if (!m) return token;
+      const engRoot = LATIN_TO_AMERICAN_ROOT[m[1].toUpperCase()];
+      if (!engRoot) return token;
+      const suf = m[3] || "";
+      const isMinor = /^m(?!aj|in)/i.test(suf);
+      const finalRoot = isMinor ? engRoot.toLowerCase() : engRoot.toUpperCase();
+      return finalRoot + (m[2] || "") + suf;
+    }
+
+    function convertRawTextToAppFormat(rawText) {
+      const cleaned = String(rawText || "")
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map(l => l.replace(/\s+$/g, ""))
+        .filter((l, idx, arr) => !(l.trim() === "" && arr[idx - 1]?.trim() === ""));
+
+      const nonEmptyLines = cleaned.filter(l => l.trim().length > 0);
+      const title = nonEmptyLines[0]?.trim() || "Canción desde captura";
+
+      let detectedKey = "";
+      const formattedLines = [];
+
+      for (let i = 1; i < cleaned.length; i++) {
+        const line = cleaned[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          formattedLines.push("");
+          continue;
+        }
+
+        const keyMatch = trimmed.match(/^(?:TONO|KEY)\s*[:\-]\s*(.+)$/i);
+        if (keyMatch) {
+          const rawKey = keyMatch[1].trim();
+          detectedKey = parseNoteIndex(rawKey) !== -1 ? normalizeLatinChordToAmerican(rawKey) : rawKey;
+          continue;
+        }
+
+        if (/^(?:estribillo|coro|estrofa(?:\s*\d+)?|puente|intro|final)\s*:?$/i.test(trimmed)) {
+          formattedLines.push(`[${trimmed.replace(/:$/, "").toUpperCase()}]`);
+          continue;
+        }
+
+        const tokens = trimmed.split(/\s+/);
+        const chordTokenRegex = /^(?:(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?)$/i;
+        const chordMatches = tokens.filter(t => chordTokenRegex.test(t)).length;
+
+        if (chordMatches > 0 && chordMatches / tokens.length >= 0.55) {
+          const americanLine = line.replace(
+            /\b(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)[#b]?[0-9]*)?\b/g,
+            match => normalizeLatinChordToAmerican(match)
+          );
+          if (!detectedKey) {
+            const firstChord = americanLine.trim().split(/\s+/)[0];
+            if (firstChord) detectedKey = firstChord;
+          }
+          formattedLines.push(americanLine);
+        } else {
+          formattedLines.push(line);
+        }
+      }
+
+      return {
+        title,
+        key: detectedKey,
+        content: formattedLines.join("\n").trim()
+      };
+    }
+
+    function applyPhotoOcrToSongModal() {
+      const rawText = document.getElementById("photoRawOcrText").value;
+      if (!rawText.trim()) {
+        alert("Primero cargá una foto o escribí el texto de la canción.");
+        return;
+      }
+
+      const converted = convertRawTextToAppFormat(rawText);
+      closePhotoConvertModal();
+      openModal();
+
+      document.getElementById("songTitle").value = converted.title;
+      if (converted.key) {
+        document.getElementById("songKey").value = converted.key;
+      }
+      document.getElementById("songNotes").value = "Convertida desde foto / captura";
+      document.getElementById("songContent").value = converted.content;
     }
 
     function renderList() {
@@ -2399,6 +2606,28 @@ sembrando tu paz y amor.`
       const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
       const sharpNote = NOTES_SHARP[currentIdx];
       return targetIsMinor ? sharpNote.toLowerCase() + "m" : sharpNote.toUpperCase();
+    }
+
+    function transposePlainTextContent(raw, semitones) {
+      if (!raw) return "";
+      const lines = raw.split("\n");
+      return lines
+        .map(line => {
+          const trimmed = line.trim();
+          if (/^\[[^\]]+\]$/.test(trimmed) && !/^\[[A-G][#b]?/i.test(trimmed)) {
+            return line;
+          }
+          if (/\[[A-G][#b]?[^\]]*\]/i.test(line)) {
+            return line.replace(/\[([^\]]+)\]/g, (_, inner) => `[${transposeChordToken(inner, semitones)}]`);
+          }
+          if (isChordLine(line)) {
+            return line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/gi, m =>
+              transposeChordToken(m, semitones)
+            );
+          }
+          return line;
+        })
+        .join("\n");
     }
 
     async function addSpecificSongToPlaylist(songId, srcMode, playlistId, customToneOverride = "", customNotesOverride = null) {
@@ -2734,6 +2963,8 @@ sembrando tu paz y amor.`
         ? NOTES_SHARP[currentIdx].toLowerCase() + "m"
         : NOTES_SHARP[currentIdx].toUpperCase();
 
+      const updatedContent = transposePlainTextContent(song.content || "", transposeSemitones);
+
       const isPersonal = srcMode === "personal";
       if (isPersonal && !currentUser) {
         loginGoogle();
@@ -2751,6 +2982,7 @@ sembrando tu paz y amor.`
 
         await col.doc(songId).update({
           key: newKey,
+          content: updatedContent,
           longNotes: updatedNote,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -3770,6 +4002,7 @@ sembrando tu paz y amor.`
       if (!song) return;
 
       const activeToneStr = getCurrentTransposedToneString(song);
+      const transposedContent = transposePlainTextContent(song.content || "", transposeSemitones);
       const liveNoteVal = document.getElementById("inlineSongNoteInput")?.value ?? (song.longNotes || "");
 
       try {
@@ -3778,6 +4011,7 @@ sembrando tu paz y amor.`
         rest.category = cats[0];
         rest.categories = cats;
         rest.key = activeToneStr || song.key || "";
+        rest.content = transposedContent;
         rest.longNotes = liveNoteVal;
         rest.youtubeUrl = song.youtubeUrl || "";
         rest.spotifyUrl = song.spotifyUrl || "";
@@ -3820,6 +4054,7 @@ sembrando tu paz y amor.`
     }
 
     function exportJson() {
+      if (!isAdmin()) return;
       const source = currentMode === "base" ? baseSongs : personalSongs;
       const cleanData = source.map(song => {
         const cats = getSongCategories(song);
@@ -3852,8 +4087,8 @@ sembrando tu paz y amor.`
       const file = event.target.files[0];
       if (!file) return;
 
-      if (!canEditCurrentMode()) {
-        alert("Solo podés importar en tu cancionero (o en el Catálogo Base si sos administradora).");
+      if (!isAdmin() || !canEditCurrentMode()) {
+        alert("La importación de archivos .json está reservada para la administración.");
         event.target.value = "";
         return;
       }
