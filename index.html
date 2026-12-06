@@ -1798,17 +1798,28 @@ sembrando tu paz y amor.`
         return;
       }
 
-      await db.collection("cancioneros").doc(sbId).update({
-        [`collaborators.${email}`]: role
-      });
+      const sb = getAllAvailableSongbooks().find(item => item.id === sbId);
+      const nextCollaborators = { ...(sb?.collaborators || {}), [email]: role };
+      if (sb) sb.collaborators = nextCollaborators;
+
+      await db.collection("cancioneros").doc(sbId).set(
+        { collaborators: nextCollaborators },
+        { merge: true }
+      );
       openShareSongbookModal();
     }
 
     async function removeSongbookCollaborator(sbId, key) {
       if (sbId === "personal_default") return;
-      await db.collection("cancioneros").doc(sbId).update({
-        [`collaborators.${key}`]: firebase.firestore.FieldValue.delete()
-      });
+      const sb = getAllAvailableSongbooks().find(item => item.id === sbId);
+      const nextCollaborators = { ...(sb?.collaborators || {}) };
+      delete nextCollaborators[key];
+      if (sb) sb.collaborators = nextCollaborators;
+
+      await db.collection("cancioneros").doc(sbId).set(
+        { collaborators: nextCollaborators },
+        { merge: true }
+      );
       openShareSongbookModal();
     }
 
