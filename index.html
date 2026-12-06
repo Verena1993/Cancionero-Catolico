@@ -360,13 +360,18 @@
       color: #075985;
     }
 
+    .badge-audio {
+      background: #dcfce7;
+      color: #166534;
+    }
+
     /* Multi-category selector inside modal */
     .cat-picker-box {
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 0.65rem;
       background: #fafafa;
-      max-height: 175px;
+      max-height: 165px;
       overflow-y: auto;
       display: flex;
       flex-wrap: wrap;
@@ -403,6 +408,43 @@
       display: flex;
       gap: 0.45rem;
       margin-top: 0.5rem;
+    }
+
+    .audio-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .audio-player-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .audio-player-card audio {
+      width: 100%;
+      height: 38px;
+    }
+
+    .notes-box {
+      background: #f8f9fa;
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      white-space: pre-line;
     }
 
     /* Main Viewer */
@@ -532,7 +574,7 @@
       background: #ffffff;
       border-radius: 12px;
       width: 100%;
-      max-width: 740px;
+      max-width: 760px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 1.5rem;
@@ -576,8 +618,13 @@
     textarea.form-control {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.86rem;
-      min-height: 230px;
+      min-height: 210px;
       line-height: 1.5;
+    }
+
+    textarea.notes-textarea {
+      font-family: 'Inter', sans-serif;
+      min-height: 75px;
     }
 
     .modal-footer {
@@ -728,8 +775,28 @@
             <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D..." />
           </div>
           <div class="form-group">
-            <label for="songNotes">Notas litúrgicas / Ritmo / Cejilla (opcional)</label>
-            <input type="text" id="songNotes" class="form-control" placeholder="Ej: Cejilla en 2° traste • Ritmo de zamba" />
+            <label for="songNotes">Resumen rápido (cejilla / ritmo)</label>
+            <input type="text" id="songNotes" class="form-control" placeholder="Ej: Cejilla 2° traste • Zamba" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="songLongNotes">Notas de la canción (indicaciones, arreglo, coro, ensayo)</label>
+          <textarea id="songLongNotes" class="form-control notes-textarea" placeholder="Escribí acá recordatorios o notas útiles para recordar cómo se toca o canta..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Audio de referencia (archivo de audio o enlace directo)</label>
+          <div class="audio-box">
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+              <label class="btn btn-outline btn-sm" style="margin:0;">
+                🎵 Subir archivo de audio
+                <input type="file" id="audioFileInput" accept="audio/*" style="display:none;" onchange="handleAudioFileSelect(event)" />
+              </label>
+              <span id="audioFileStatus" style="font-size:0.78rem; color:var(--text-muted);">Sin archivo cargado</span>
+              <button type="button" class="btn btn-danger btn-sm" id="btnClearAudio" onclick="clearAudioData()" style="display:none;">Quitar audio</button>
+            </div>
+            <input type="url" id="songAudioUrl" class="form-control" placeholder="O pegá un enlace directo de audio (.mp3, .wav, .ogg)..." oninput="handleAudioUrlInput(event)" />
           </div>
         </div>
 
@@ -805,6 +872,9 @@ no has buscado ni a sabios ni a ricos..."></textarea>
         categories: ["Entrada"],
         key: "C",
         notes: "Ritmo alegre de marcha",
+        longNotes: "",
+        audioSrc: "",
+        audioName: "",
         content: `[ESTRIBILLO]
 C                                    C7
 Vienen con alegría, Señor,
@@ -832,6 +902,9 @@ caminos de amor y de amistad.`
         categories: ["Comunión", "Misión / Jóvenes"],
         key: "C",
         notes: "Cejilla opcional según registro vocal",
+        longNotes: "",
+        audioSrc: "",
+        audioName: "",
         content: `[ESTROFA 1]
 C             G7         Am
 Tú has venido a la orilla,
@@ -853,21 +926,22 @@ junto a Ti buscaré otro mar.`
     ];
 
     let currentUser = null;
-    let currentMode = "base"; // 'base' o 'personal'
+    let currentMode = "base";
     let baseSongs = [];
     let personalSongs = [];
     let userCustomCategories = [];
     let selectedModalCategories = new Set();
+    let modalAudioSrc = "";
+    let modalAudioName = "";
     let selectedSongId = null;
     let selectedLetter = "TODAS";
-    let transposeSteps = 0;
+    let transposeSemitones = 0; // En semitonos: 1 = medio tono, 2 = 1 tono entero
     let scrollInterval = null;
     let scrollSpeed = 0;
     let unsubscribeBase = null;
     let unsubscribePersonal = null;
     let unsubscribeUserCats = null;
 
-    // Normaliza las categorías de cualquier canción (compatibilidad con category único o array categories)
     function getSongCategories(song) {
       if (Array.isArray(song.categories) && song.categories.length > 0) {
         return song.categories.filter(Boolean);
@@ -878,7 +952,6 @@ junto a Ti buscaré otro mar.`
       return ["Varios"];
     }
 
-    // Devuelve todas las categorías disponibles según el modo y los cantos cargados
     function getAvailableCategories() {
       const set = new Set(BASE_CATEGORIES);
       if (currentMode === "personal") {
@@ -909,7 +982,6 @@ junto a Ti buscaré otro mar.`
       updateCategoryDropdown();
     }
 
-    // Autenticación Google
     function loginGoogle() {
       const provider = new firebase.auth.GoogleAuthProvider();
       auth.signInWithPopup(provider).catch(err => {
@@ -956,7 +1028,6 @@ junto a Ti buscaré otro mar.`
       renderViewer();
     });
 
-    // Escuchar Catálogo Base en tiempo real
     function listenBaseSongs() {
       unsubscribeBase = db.collection("canciones_base").orderBy("title").onSnapshot(
         snapshot => {
@@ -978,7 +1049,6 @@ junto a Ti buscaré otro mar.`
       );
     }
 
-    // Escuchar Cancionero Personal del usuario
     function listenPersonalSongs(uid) {
       if (unsubscribePersonal) unsubscribePersonal();
       unsubscribePersonal = db
@@ -995,7 +1065,6 @@ junto a Ti buscaré otro mar.`
         });
     }
 
-    // Escuchar Categorías personalizadas del usuario
     function listenUserCustomCategories(uid) {
       if (unsubscribeUserCats) unsubscribeUserCats();
       unsubscribeUserCats = db
@@ -1023,7 +1092,7 @@ junto a Ti buscaré otro mar.`
       }
       currentMode = mode;
       selectedSongId = null;
-      transposeSteps = 0;
+      transposeSemitones = 0;
       stopAutoScroll();
 
       document.getElementById("tabBase").classList.toggle("active", mode === "base");
@@ -1094,6 +1163,7 @@ junto a Ti buscaré otro mar.`
           (song.title && song.title.toLowerCase().includes(query)) ||
           (song.author && song.author.toLowerCase().includes(query)) ||
           (song.content && song.content.toLowerCase().includes(query)) ||
+          (song.longNotes && song.longNotes.toLowerCase().includes(query)) ||
           songCats.some(c => c.toLowerCase().includes(query));
         return matchesCat && matchesLetter && matchesQuery;
       });
@@ -1117,12 +1187,16 @@ junto a Ti buscaré otro mar.`
             })
             .join("");
 
+          const hasAudioBadge = song.audioSrc
+            ? `<span class="badge badge-audio">🎵 Audio</span>`
+            : "";
+
           return `
             <div class="song-item ${song.id === selectedSongId ? "active" : ""}" onclick="selectSong('${song.id}')">
               <div class="song-item-title">${escapeHtml(song.title)}</div>
               <div class="song-item-meta">
                 <span>${escapeHtml(song.author || "Tradicional")}</span>
-                <div class="badges-wrap">${badgesHtml}</div>
+                <div class="badges-wrap">${badgesHtml}${hasAudioBadge}</div>
               </div>
             </div>
           `;
@@ -1132,13 +1206,13 @@ junto a Ti buscaré otro mar.`
 
     function selectSong(id) {
       selectedSongId = id;
-      transposeSteps = 0;
+      transposeSemitones = 0;
       stopAutoScroll();
       renderList();
       renderViewer();
     }
 
-    // Transposición de acordes
+    // Transposición por semitonos (1 = medio tono, 2 = 1 tono entero)
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
@@ -1148,14 +1222,14 @@ junto a Ti buscaré otro mar.`
       Bb: "A#"
     };
 
-    function transposeChordToken(token, steps) {
-      if (steps === 0) return token;
+    function transposeChordToken(token, semitones) {
+      if (semitones === 0) return token;
       return token.replace(/\b([A-G][#b]?)([^\/\s\]]*)(?:\/([A-G][#b]?))?/g, (match, root, suffix, bass) => {
         const shift = note => {
           const norm = FLAT_TO_SHARP[note] || note;
           const idx = NOTES_SHARP.indexOf(norm);
           if (idx === -1) return note;
-          const nextIdx = (idx + steps + 120) % 12;
+          const nextIdx = (idx + semitones + 120) % 12;
           return NOTES_SHARP[nextIdx];
         };
         const newRoot = shift(root);
@@ -1173,7 +1247,7 @@ junto a Ti buscaré otro mar.`
       return chordCount > 0 && chordCount / tokens.length >= 0.6;
     }
 
-    function formatSongContent(raw, steps) {
+    function formatSongContent(raw, semitones) {
       const lines = raw.split("\n");
       const output = [];
 
@@ -1194,7 +1268,7 @@ junto a Ti buscaré otro mar.`
               const end = line.indexOf("]", i);
               if (end !== -1) {
                 const rawChord = line.slice(i + 1, end);
-                const transposed = transposeChordToken(rawChord, steps);
+                const transposed = transposeChordToken(rawChord, semitones);
                 while (chordLine.length < lyricLine.length) chordLine += " ";
                 chordLine += transposed + " ";
                 i = end + 1;
@@ -1213,7 +1287,7 @@ junto a Ti buscaré otro mar.`
 
         if (isChordLine(line)) {
           const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/g, m =>
-            transposeChordToken(m, steps)
+            transposeChordToken(m, semitones)
           );
           output.push(`<div class="chord-line">${escapeHtml(transposedLine)}</div>`);
         } else {
@@ -1222,6 +1296,13 @@ junto a Ti buscaré otro mar.`
       }
 
       return output.join("");
+    }
+
+    function formatSemitoneLabel(semitones) {
+      if (semitones === 0) return "0 (base)";
+      const tones = semitones / 2;
+      const sign = semitones > 0 ? "+" : "";
+      return `${sign}${tones} t (${sign}${semitones} sem.)`;
     }
 
     function renderViewer() {
@@ -1248,6 +1329,26 @@ junto a Ti buscaré otro mar.`
           return `<span class="badge${customClass}">${escapeHtml(c)}</span>`;
         })
         .join("");
+
+      const audioHtml = song.audioSrc
+        ? `
+          <div class="audio-player-card">
+            <div style="font-size:0.8rem; font-weight:700; color:#92400e;">
+              🎵 Audio de referencia${song.audioName ? `: ${escapeHtml(song.audioName)}` : ""}
+            </div>
+            <audio controls preload="metadata" src="${escapeAttribute(song.audioSrc)}"></audio>
+          </div>
+        `
+        : "";
+
+      const longNotesHtml = song.longNotes && song.longNotes.trim()
+        ? `
+          <div class="notes-box">
+            <strong>📝 Notas de la canción:</strong><br/>
+            ${escapeHtml(song.longNotes.trim())}
+          </div>
+        `
+        : "";
 
       viewer.innerHTML = `
         <div class="viewer-header">
@@ -1281,13 +1382,13 @@ junto a Ti buscaré otro mar.`
         <div class="viewer-tools no-print">
           <div class="tool-group">
             <span class="tool-label">Tono:</span>
-            <button class="btn btn-outline btn-sm" onclick="changeTranspose(-1)">-1</button>
-            <strong style="min-width:28px; text-align:center; font-size:0.85rem;">${
-              transposeSteps > 0 ? "+" + transposeSteps : transposeSteps
-            }</strong>
-            <button class="btn btn-outline btn-sm" onclick="changeTranspose(1)">+1</button>
+            <button class="btn btn-outline btn-sm" title="Bajar 1 tono entero" onclick="changeTranspose(-2)">-1</button>
+            <button class="btn btn-outline btn-sm" title="Bajar medio tono" onclick="changeTranspose(-1)">-½</button>
+            <strong style="min-width:96px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
+            <button class="btn btn-outline btn-sm" title="Subir medio tono" onclick="changeTranspose(1)">+½</button>
+            <button class="btn btn-outline btn-sm" title="Subir 1 tono entero" onclick="changeTranspose(2)">+1</button>
             ${
-              transposeSteps !== 0
+              transposeSemitones !== 0
                 ? `<button class="btn btn-outline btn-sm" onclick="resetTranspose()">Reset</button>`
                 : ""
             }
@@ -1311,17 +1412,20 @@ junto a Ti buscaré otro mar.`
           </div>
         </div>
 
-        <div class="song-sheet">${formatSongContent(song.content || "", transposeSteps)}</div>
+        ${audioHtml}
+        ${longNotesHtml}
+
+        <div class="song-sheet">${formatSongContent(song.content || "", transposeSemitones)}</div>
       `;
     }
 
-    function changeTranspose(delta) {
-      transposeSteps += delta;
+    function changeTranspose(deltaSemitones) {
+      transposeSemitones += deltaSemitones;
       renderViewer();
     }
 
     function resetTranspose() {
-      transposeSteps = 0;
+      transposeSemitones = 0;
       renderViewer();
     }
 
@@ -1348,6 +1452,63 @@ junto a Ti buscaré otro mar.`
 
     function toggleAtril() {
       document.body.classList.toggle("atril-mode");
+    }
+
+    // Audio helpers
+    function updateAudioUI() {
+      const statusEl = document.getElementById("audioFileStatus");
+      const clearBtn = document.getElementById("btnClearAudio");
+      const urlInput = document.getElementById("songAudioUrl");
+
+      if (modalAudioSrc) {
+        const isDataUrl = modalAudioSrc.startsWith("data:");
+        statusEl.textContent = isDataUrl
+          ? `Archivo listo: ${modalAudioName || "audio"}`
+          : "Enlace de audio configurado";
+        clearBtn.style.display = "inline-flex";
+        if (!isDataUrl && urlInput.value !== modalAudioSrc) {
+          urlInput.value = modalAudioSrc;
+        }
+      } else {
+        statusEl.textContent = "Sin archivo cargado";
+        clearBtn.style.display = "none";
+      }
+    }
+
+    function handleAudioFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // Aviso preventivo si el archivo supera ~650 KB (límite práctico de documento Firestore ~1 MB)
+      if (file.size > 650 * 1024) {
+        alert(
+          "Ese archivo de audio es bastante pesado para guardarlo directo en Firestore. Si al guardar te da error de tamaño, te conviene pegar un enlace directo de audio (.mp3/.wav) o usar un clip más corto."
+        );
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        modalAudioSrc = e.target.result;
+        modalAudioName = file.name;
+        document.getElementById("songAudioUrl").value = "";
+        updateAudioUI();
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function handleAudioUrlInput(event) {
+      const val = event.target.value.trim();
+      modalAudioSrc = val;
+      modalAudioName = val ? val.split("/").pop().split("?")[0] || "Audio externo" : "";
+      updateAudioUI();
+    }
+
+    function clearAudioData() {
+      modalAudioSrc = "";
+      modalAudioName = "";
+      document.getElementById("songAudioUrl").value = "";
+      updateAudioUI();
     }
 
     // Selector múltiple de categorías en el Modal
@@ -1421,7 +1582,6 @@ junto a Ti buscaré otro mar.`
       const form = document.getElementById("songForm");
       form.reset();
 
-      // Mostrar creación de categoría personalizada en Mi Cancionero Personal (o para admin)
       const customBox = document.getElementById("customCatBox");
       customBox.style.display = currentMode === "personal" || isAdmin() ? "flex" : "none";
 
@@ -1435,15 +1595,24 @@ junto a Ti buscaré otro mar.`
         document.getElementById("songAuthor").value = song.author || "";
         document.getElementById("songKey").value = song.key || "";
         document.getElementById("songNotes").value = song.notes || "";
+        document.getElementById("songLongNotes").value = song.longNotes || "";
         document.getElementById("songContent").value = song.content || "";
         selectedModalCategories = new Set(getSongCategories(song));
+        modalAudioSrc = song.audioSrc || "";
+        modalAudioName = song.audioName || "";
+        if (modalAudioSrc && !modalAudioSrc.startsWith("data:")) {
+          document.getElementById("songAudioUrl").value = modalAudioSrc;
+        }
       } else {
         document.getElementById("modalTitle").textContent =
           currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Mi Cancionero)";
         document.getElementById("songId").value = "";
         selectedModalCategories = new Set();
+        modalAudioSrc = "";
+        modalAudioName = "";
       }
 
+      updateAudioUI();
       renderCategoryPicker();
       modal.classList.add("open");
     }
@@ -1466,10 +1635,13 @@ junto a Ti buscaré otro mar.`
       const data = {
         title: document.getElementById("songTitle").value.trim(),
         author: document.getElementById("songAuthor").value.trim(),
-        category: chosenCategories[0], // Compatibilidad con versiones anteriores
-        categories: chosenCategories,  // Soporte de múltiples categorías
+        category: chosenCategories[0],
+        categories: chosenCategories,
         key: document.getElementById("songKey").value.trim(),
         notes: document.getElementById("songNotes").value.trim(),
+        longNotes: document.getElementById("songLongNotes").value,
+        audioSrc: modalAudioSrc || "",
+        audioName: modalAudioName || "",
         content: document.getElementById("songContent").value,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
@@ -1515,6 +1687,9 @@ junto a Ti buscaré otro mar.`
         const cats = getSongCategories(song);
         rest.category = cats[0];
         rest.categories = cats;
+        rest.longNotes = song.longNotes || "";
+        rest.audioSrc = song.audioSrc || "";
+        rest.audioName = song.audioName || "";
         rest.copiedFromBase = true;
         rest.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         const docRef = await db
@@ -1551,7 +1726,6 @@ junto a Ti buscaré otro mar.`
       }
     }
 
-    // Exportar e Importar JSON (soporta múltiples categorías)
     function exportJson() {
       const source = currentMode === "base" ? baseSongs : personalSongs;
       const cleanData = source.map(song => {
@@ -1563,6 +1737,9 @@ junto a Ti buscaré otro mar.`
           categories: cats,
           key: song.key || "",
           notes: song.notes || "",
+          longNotes: song.longNotes || "",
+          audioSrc: song.audioSrc || "",
+          audioName: song.audioName || "",
           content: song.content || ""
         };
       });
@@ -1620,6 +1797,9 @@ junto a Ti buscaré otro mar.`
                 categories: cats,
                 key: item.key || "",
                 notes: item.notes || "",
+                longNotes: item.longNotes || "",
+                audioSrc: item.audioSrc || "",
+                audioName: item.audioName || "",
                 content: item.content,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
               });
@@ -1654,6 +1834,10 @@ junto a Ti buscaré otro mar.`
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttribute(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
     initUI();
