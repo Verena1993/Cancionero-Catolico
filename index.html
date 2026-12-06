@@ -949,7 +949,7 @@ junto a Ti buscaré otro mar.`
     let selectedSongId = null;
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
-    let chordNotation = "american"; // 'american' (C, Dm) o 'latin' (DO, rem)
+    let chordNotation = "american"; // 'american' o 'latin'
     let scrollInterval = null;
     let scrollSpeed = 0;
     let unsubscribeBase = null;
@@ -1226,7 +1226,7 @@ junto a Ti buscaré otro mar.`
       renderViewer();
     }
 
-    // Música: Notas, Transposición y Cifrado Americano <-> Latino
+    // Música: Notas, Transposición y Cifrado (Mayores en MAYÚSCULA, menores en minúscula)
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
@@ -1269,9 +1269,9 @@ junto a Ti buscaré otro mar.`
         const norm = FLAT_TO_SHARP[full] || full;
         return NOTES_SHARP.indexOf(norm);
       }
-      const amMatch = trimmed.match(/^([A-G])([#b]?)/);
+      const amMatch = trimmed.match(/^([A-G])([#b]?)/i);
       if (amMatch) {
-        const full = amMatch[1] + (amMatch[2] || "");
+        const full = amMatch[1].toUpperCase() + (amMatch[2] || "");
         const norm = FLAT_TO_SHARP[full] || full;
         return NOTES_SHARP.indexOf(norm);
       }
@@ -1284,7 +1284,7 @@ junto a Ti buscaré otro mar.`
       }
       const lines = (song.content || "").split("\n");
       for (const line of lines) {
-        const bracketMatch = line.match(/\[([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*)/);
+        const bracketMatch = line.match(/\[([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*)/i);
         if (bracketMatch) return bracketMatch[1];
         if (isChordLine(line)) {
           const tok = line.trim().split(/\s+/)[0];
@@ -1297,9 +1297,9 @@ junto a Ti buscaré otro mar.`
     function formatSingleNote(sharpNote, isMinor) {
       if (chordNotation === "latin") {
         const lat = AMERICAN_TO_LATIN_ROOT[sharpNote] || sharpNote;
-        return isMinor ? lat.toLowerCase() : lat;
+        return isMinor ? lat.toLowerCase() : lat.toUpperCase();
       }
-      return sharpNote;
+      return isMinor ? sharpNote.toLowerCase() : sharpNote.toUpperCase();
     }
 
     function formatChordString(rootSharp, suffix, bassSharp) {
@@ -1307,9 +1307,12 @@ junto a Ti buscaré otro mar.`
       let formattedRoot = formatSingleNote(rootSharp, isMinor);
       let formattedSuffix = suffix || "";
 
-      // En cifrado latino: Dm -> rem (la 'm' se representa en minúsculas: re, rem7, do#m)
-      if (chordNotation === "latin" && isMinor) {
-        formattedSuffix = formattedSuffix.replace(/^m/i, "");
+      if (isMinor) {
+        if (chordNotation === "latin") {
+          formattedSuffix = formattedSuffix.replace(/^m/i, "");
+        } else {
+          formattedSuffix = "m" + formattedSuffix.replace(/^m/i, "");
+        }
       }
 
       const formattedBass = bassSharp ? "/" + formatSingleNote(bassSharp, false) : "";
@@ -1317,9 +1320,10 @@ junto a Ti buscaré otro mar.`
     }
 
     function transposeChordToken(token, semitones) {
-      return token.replace(/\b([A-G][#b]?)([^\/\s\]]*)(?:\/([A-G][#b]?))?/g, (match, root, suffix, bass) => {
+      return token.replace(/\b([A-G][#b]?)([^\/\s\]]*)(?:\/([A-G][#b]?))?/gi, (match, root, suffix, bass) => {
         const shift = note => {
-          const norm = FLAT_TO_SHARP[note] || note;
+          const upperNote = note[0].toUpperCase() + note.slice(1);
+          const norm = FLAT_TO_SHARP[upperNote] || upperNote;
           const idx = NOTES_SHARP.indexOf(norm);
           if (idx === -1) return note;
           const nextIdx = (idx + semitones + 120) % 12;
@@ -1335,7 +1339,7 @@ junto a Ti buscaré otro mar.`
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("[")) return false;
       const tokens = trimmed.split(/\s+/);
-      const chordRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/;
+      const chordRegex = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?[0-9]*(\/[A-G][#b]?)?$/i;
       const chordCount = tokens.filter(t => chordRegex.test(t)).length;
       return chordCount > 0 && chordCount / tokens.length >= 0.6;
     }
@@ -1347,12 +1351,12 @@ junto a Ti buscaré otro mar.`
       for (let line of lines) {
         const trimmed = line.trim();
 
-        if (/^\[[^\]]+\]$/.test(trimmed) && !/^\[[A-G][#b]?/.test(trimmed)) {
+        if (/^\[[^\]]+\]$/.test(trimmed) && !/^\[[A-G][#b]?/i.test(trimmed)) {
           output.push(`<span class="section-tag">${escapeHtml(trimmed.slice(1, -1))}</span>`);
           continue;
         }
 
-        if (/\[[A-G][#b]?[^\]]*\]/.test(line)) {
+        if (/\[[A-G][#b]?[^\]]*\]/i.test(line)) {
           let chordLine = "";
           let lyricLine = "";
           let i = 0;
@@ -1379,7 +1383,7 @@ junto a Ti buscaré otro mar.`
         }
 
         if (isChordLine(line)) {
-          const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/g, m =>
+          const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/gi, m =>
             transposeChordToken(m, semitones)
           );
           output.push(`<div class="chord-line">${escapeHtml(transposedLine)}</div>`);
@@ -1402,10 +1406,12 @@ junto a Ti buscaré otro mar.`
         const currentDiff = ((transposeSemitones % 12) + 12) % 12;
         const selected = diff === currentDiff ? "selected" : "";
 
-        const suffix = isMinorBase ? "m" : "";
-        const amLabel = sharpNote + suffix;
-        const latNote = AMERICAN_TO_LATIN_ROOT[sharpNote];
-        const latLabel = isMinorBase ? latNote.toLowerCase() : latNote;
+        const amRoot = isMinorBase ? sharpNote.toLowerCase() : sharpNote.toUpperCase();
+        const amLabel = amRoot + (isMinorBase ? "m" : "");
+
+        const latRaw = AMERICAN_TO_LATIN_ROOT[sharpNote];
+        const latLabel = isMinorBase ? latRaw.toLowerCase() : latRaw.toUpperCase();
+
         const displayLabel = chordNotation === "latin" ? `${latLabel} (${amLabel})` : `${amLabel} (${latLabel})`;
 
         return `<option value="${targetIdx}" ${selected}>${displayLabel}</option>`;
@@ -1423,7 +1429,7 @@ junto a Ti buscaré otro mar.`
       const targetIdx = parseInt(targetIdxStr, 10);
 
       let diff = (targetIdx - effectiveBaseIdx + 12) % 12;
-      if (diff > 6) diff -= 12; // Usa el salto más cercano (-6 a +6 semitonos)
+      if (diff > 6) diff -= 12;
       transposeSemitones = diff;
       renderViewer();
     }
@@ -1534,8 +1540,8 @@ junto a Ti buscaré otro mar.`
 
           <div class="tool-group">
             <span class="tool-label">Cifrado:</span>
-            <button class="btn btn-outline btn-sm" title="Alternar entre C/D/E y DO/RE/MI" onclick="toggleChordNotation()">
-              ${chordNotation === "american" ? "C D E → DO RE MI" : "DO RE MI → C D E"}
+            <button class="btn btn-outline btn-sm" title="Alternar entre C/dm y DO/re" onclick="toggleChordNotation()">
+              ${chordNotation === "american" ? "C / dm → DO / re" : "DO / re → C / dm"}
             </button>
           </div>
 
