@@ -1580,6 +1580,77 @@ sembrando tu paz y amor.`
     let unsubscribePlaylists = null;
     let unsubscribeUserCats = null;
 
+    function persistNavigationState() {
+      try {
+        localStorage.setItem(
+          "cancionero_nav_state",
+          JSON.stringify({
+            currentMode,
+            activeSongbookId,
+            selectedSongId,
+            selectedPlaylistId,
+            activeSongSourceMode
+          })
+        );
+      } catch (err) {
+        console.warn("No se pudo guardar el estado de navegación:", err);
+      }
+    }
+
+    function restoreSavedNavigationState() {
+      try {
+        const raw = localStorage.getItem("cancionero_nav_state");
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const sbParam = urlParams.get("songbook");
+
+        if (saved.activeSongbookId && !sbParam) {
+          activeSongbookId = saved.activeSongbookId;
+        }
+        if (saved.activeSongSourceMode) {
+          activeSongSourceMode = saved.activeSongSourceMode;
+        }
+        if (saved.selectedSongId) {
+          selectedSongId = saved.selectedSongId;
+        }
+        if (saved.selectedPlaylistId) {
+          selectedPlaylistId = saved.selectedPlaylistId;
+        }
+
+        const targetMode = saved.currentMode || "base";
+        if ((targetMode === "personal" || targetMode === "playlists") && !currentUser) {
+          currentMode = "base";
+        } else {
+          currentMode = targetMode;
+        }
+      } catch (err) {
+        console.warn("No se pudo restaurar el estado de navegación:", err);
+      }
+    }
+
+    function syncSectionLayoutForCurrentMode() {
+      const containerEl = document.getElementById("mainContainer");
+      const sidebarEl = document.getElementById("sidebarPanel");
+
+      document.getElementById("tabBase").classList.toggle("active", currentMode === "base");
+      document.getElementById("tabPersonal").classList.toggle("active", currentMode === "personal");
+      document.getElementById("tabPlaylists").classList.toggle("active", currentMode === "playlists");
+      document.getElementById("tabFeedback").classList.toggle("active", currentMode === "feedback");
+
+      if (currentMode === "feedback") {
+        sidebarEl.style.display = "none";
+        containerEl.classList.add("single-col");
+      } else {
+        sidebarEl.style.display = "flex";
+        containerEl.classList.remove("single-col");
+        document.getElementById("songSidebarControls").style.display = currentMode === "playlists" ? "none" : "flex";
+        document.getElementById("playlistSidebarControls").style.display = currentMode === "playlists" ? "flex" : "none";
+        document.getElementById("alphaBar").style.display = currentMode === "playlists" ? "none" : "flex";
+      }
+    }
+
     function extractYoutubeId(url) {
       if (!url) return "";
       const match = String(url).trim().match(
@@ -1671,6 +1742,7 @@ sembrando tu paz y amor.`
       transposeSemitones = 0;
       modeShift = "none";
       playlistSavedKeyOverride = "";
+      persistNavigationState();
       renderSongbookSwitcher();
       updateActionButtons();
       renderCategoryFiltersUI();
@@ -1746,6 +1818,7 @@ sembrando tu paz y amor.`
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         activeSongbookId = ref.id;
+        persistNavigationState();
         closeSongbookModal();
         renderSongbookSwitcher();
       } catch (err) {
@@ -1980,12 +2053,7 @@ sembrando tu paz y amor.`
 
     function initUI() {
       applyTheme(localStorage.getItem("cancionero_theme") || "light");
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const sbParam = urlParams.get("songbook");
-      if (sbParam) {
-        activeSongbookId = sbParam;
-      }
+      restoreSavedNavigationState();
 
       const alphaBar = document.getElementById("alphaBar");
       const letters = ["TODAS", ..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("")];
@@ -2002,7 +2070,9 @@ sembrando tu paz y amor.`
         alphaBar.appendChild(btn);
       });
 
+      syncSectionLayoutForCurrentMode();
       renderCategoryFiltersUI();
+      renderViewer();
     }
 
     function loginGoogle() {
@@ -2036,6 +2106,8 @@ sembrando tu paz y amor.`
           </div>
           <button type="button" class="btn btn-light btn-sm" onclick="logoutGoogle()">Salir</button>
         `;
+        restoreSavedNavigationState();
+        syncSectionLayoutForCurrentMode();
         listenSongbooks(user);
         listenPersonalSongs(user.uid);
         listenUserPlaylists(user.uid);
@@ -2186,26 +2258,9 @@ sembrando tu paz y amor.`
       modeShift = "none";
       playlistSavedKeyOverride = "";
       stopAutoScroll();
+      persistNavigationState();
 
-      document.getElementById("tabBase").classList.toggle("active", mode === "base");
-      document.getElementById("tabPersonal").classList.toggle("active", mode === "personal");
-      document.getElementById("tabPlaylists").classList.toggle("active", mode === "playlists");
-      document.getElementById("tabFeedback").classList.toggle("active", mode === "feedback");
-
-      const containerEl = document.getElementById("mainContainer");
-      const sidebarEl = document.getElementById("sidebarPanel");
-
-      if (mode === "feedback") {
-        sidebarEl.style.display = "none";
-        containerEl.classList.add("single-col");
-      } else {
-        sidebarEl.style.display = "flex";
-        containerEl.classList.remove("single-col");
-        document.getElementById("songSidebarControls").style.display = mode === "playlists" ? "none" : "flex";
-        document.getElementById("playlistSidebarControls").style.display = mode === "playlists" ? "flex" : "none";
-        document.getElementById("alphaBar").style.display = mode === "playlists" ? "none" : "flex";
-      }
-
+      syncSectionLayoutForCurrentMode();
       renderSongbookSwitcher();
       updateActionButtons();
       renderCategoryFiltersUI();
@@ -2484,6 +2539,7 @@ sembrando tu paz y amor.`
       modeShift = "none";
       playlistSavedKeyOverride = "";
       stopAutoScroll();
+      persistNavigationState();
       renderList();
       renderViewer();
     }
@@ -2531,6 +2587,7 @@ sembrando tu paz y amor.`
       modeShift = "none";
       playlistSavedKeyOverride = "";
       stopAutoScroll();
+      persistNavigationState();
       renderPlaylistList();
       renderPlaylistViewer();
     }
@@ -2588,6 +2645,7 @@ sembrando tu paz y amor.`
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
           selectedPlaylistId = docRef.id;
+          persistNavigationState();
         }
         closePlaylistModal();
       } catch (err) {
@@ -2600,7 +2658,10 @@ sembrando tu paz y amor.`
       if (!confirm("¿Seguro que querés eliminar este apartado?")) return;
       try {
         await db.collection("usuarios").doc(currentUser.uid).collection("repertorios").doc(id).delete();
-        if (selectedPlaylistId === id) selectedPlaylistId = null;
+        if (selectedPlaylistId === id) {
+          selectedPlaylistId = null;
+          persistNavigationState();
+        }
         renderPlaylistViewer();
       } catch (err) {
         alert("Error al eliminar el apartado: " + err.message);
@@ -2760,6 +2821,7 @@ sembrando tu paz y amor.`
         }
       }
 
+      persistNavigationState();
       renderViewer();
     }
 
@@ -3619,7 +3681,7 @@ sembrando tu paz y amor.`
       const canEdit = currentMode !== "playlists" && canEditCurrentMode();
       const backToPlaylistBtn =
         currentMode === "playlists" && selectedPlaylistId
-          ? `<button type="button" class="btn btn-outline btn-sm" onclick="selectedSongId=null; playlistSavedKeyOverride=''; renderPlaylistViewer();">← Volver al apartado</button>`
+          ? `<button type="button" class="btn btn-outline btn-sm" onclick="selectedSongId=null; playlistSavedKeyOverride=''; persistNavigationState(); renderPlaylistViewer();">← Volver al apartado</button>`
           : "";
 
       const activeToneStr = getCurrentTransposedToneString(song);
@@ -4035,6 +4097,7 @@ sembrando tu paz y amor.`
           data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
           const docRef = await col.add(data);
           selectedSongId = docRef.id;
+          persistNavigationState();
         }
         closeModal();
       } catch (err) {
@@ -4048,7 +4111,10 @@ sembrando tu paz y amor.`
       if (!confirm("¿Seguro que querés eliminar esta canción?")) return;
       try {
         await getTargetCollection().doc(id).delete();
-        if (selectedSongId === id) selectedSongId = null;
+        if (selectedSongId === id) {
+          selectedSongId = null;
+          persistNavigationState();
+        }
         renderViewer();
       } catch (err) {
         alert("Error al eliminar: " + err.message);
@@ -4098,9 +4164,12 @@ sembrando tu paz y amor.`
           .add(rest);
 
         activeSongbookId = selectedBookId;
+        selectedSongId = docRef.id;
+        persistNavigationState();
         alert(`"${song.title}" se copió a "${targetBook?.title || "Mi cancionero personal"}" en tono ${rest.key || "base"}.`);
         switchMode("personal");
         selectedSongId = docRef.id;
+        persistNavigationState();
         renderViewer();
       } catch (err) {
         alert("No se pudo copiar la canción: " + err.message);
