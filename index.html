@@ -344,6 +344,7 @@
       padding: 0.35rem 0.6rem;
       border-radius: 6px;
       font-weight: 600;
+      flex-wrap: wrap;
     }
 
     .search-input, .select-input, .form-control {
@@ -933,11 +934,11 @@
         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por título, autor o letra..." oninput="renderList()" />
 
         <div class="active-filter-bar" id="activeFilterBar">
-          <span id="activeFilterText">Filtro activo</span>
+          <span id="activeFilterText">Filtros activos</span>
           <button type="button" class="btn btn-outline btn-sm" style="padding:0.15rem 0.45rem; font-size:0.7rem;" onclick="clearCategoryFilter()">Limpiar</button>
         </div>
 
-        <!-- Filtro por Tiempo Litúrgico -->
+        <!-- Filtro múltiple por Tiempo Litúrgico -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('liturgicalTime')">
             <span>Por tiempo litúrgico</span>
@@ -946,7 +947,7 @@
           <div class="filter-chips-wrap" id="group_liturgicalTime"></div>
         </div>
 
-        <!-- Filtro por Momento de la Misa -->
+        <!-- Filtro múltiple por Momento de la Misa -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('massMoment')">
             <span>Por momento de la misa</span>
@@ -955,7 +956,7 @@
           <div class="filter-chips-wrap" id="group_massMoment"></div>
         </div>
 
-        <!-- Filtro por Otros Temas / Categorías propias -->
+        <!-- Filtro múltiple por Otros Temas / Categorías propias -->
         <div class="filter-section">
           <button type="button" class="filter-section-header" onclick="toggleFilterGroup('otherTopics')">
             <span>Por otros temas</span>
@@ -980,7 +981,7 @@
     <section class="viewer" id="viewer">
       <div class="empty-state">
         <h3>Seleccioná un canto de la lista</h3>
-        <p style="margin-top:0.5rem;">Podés filtrar por tiempo litúrgico, momento de la misa o buscar por letra y acordes.</p>
+        <p style="margin-top:0.5rem;">Podés combinar varios filtros (por ejemplo <em>Adviento</em> + <em>Entrada</em>) o buscar por letra y acordes.</p>
       </div>
     </section>
   </main>
@@ -1200,7 +1201,7 @@ sembrando tu paz y amor.`
     let modalAudioName = "";
     let selectedSongId = null;
     let selectedPlaylistId = null;
-    let selectedCategoryFilter = "TODAS";
+    let selectedCategoryFilters = new Set(); // Selección múltiple de filtros activos
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
     let modeShift = "none";
@@ -1241,14 +1242,18 @@ sembrando tu paz y amor.`
       icon.textContent = isCollapsed ? "+" : "−";
     }
 
-    function selectCategoryFilter(cat) {
-      selectedCategoryFilter = cat;
+    function toggleCategoryFilter(cat) {
+      if (selectedCategoryFilters.has(cat)) {
+        selectedCategoryFilters.delete(cat);
+      } else {
+        selectedCategoryFilters.add(cat);
+      }
       renderCategoryFiltersUI();
       renderList();
     }
 
     function clearCategoryFilter() {
-      selectedCategoryFilter = "TODAS";
+      selectedCategoryFilters.clear();
       renderCategoryFiltersUI();
       renderList();
     }
@@ -1258,9 +1263,9 @@ sembrando tu paz y amor.`
       const activeBar = document.getElementById("activeFilterBar");
       const activeText = document.getElementById("activeFilterText");
 
-      if (selectedCategoryFilter !== "TODAS") {
+      if (selectedCategoryFilters.size > 0) {
         activeBar.style.display = "flex";
-        activeText.textContent = `Filtro: ${selectedCategoryFilter}`;
+        activeText.textContent = `Filtros: ${Array.from(selectedCategoryFilters).join(" + ")}`;
       } else {
         activeBar.style.display = "none";
       }
@@ -1271,10 +1276,10 @@ sembrando tu paz y amor.`
         container.innerHTML = categoriesArr
           .map(cat => {
             const count = list.filter(s => getSongCategories(s).includes(cat)).length;
-            const isActive = selectedCategoryFilter === cat;
+            const isActive = selectedCategoryFilters.has(cat);
             return `
-              <button type="button" class="mini-filter-chip ${isActive ? "active" : ""}" onclick="selectCategoryFilter('${escapeAttribute(cat)}')">
-                ${escapeHtml(cat)} (${count})
+              <button type="button" class="mini-filter-chip ${isActive ? "active" : ""}" onclick="toggleCategoryFilter('${escapeAttribute(cat)}')">
+                ${isActive ? "✓ " : ""}${escapeHtml(cat)} (${count})
               </button>
             `;
           })
@@ -1448,7 +1453,7 @@ sembrando tu paz y amor.`
         activeSongSourceMode = mode;
       }
       selectedSongId = null;
-      selectedCategoryFilter = "TODAS";
+      selectedCategoryFilters.clear();
       transposeSemitones = 0;
       modeShift = "none";
       stopAutoScroll();
@@ -1517,12 +1522,13 @@ sembrando tu paz y amor.`
     function renderList() {
       const listContainer = document.getElementById("songList");
       const query = document.getElementById("searchInput").value.toLowerCase().trim();
-      const cat = selectedCategoryFilter;
+      const chosenFilters = Array.from(selectedCategoryFilters);
       const source = currentMode === "base" ? baseSongs : personalSongs;
 
       const filtered = source.filter(song => {
         const songCats = getSongCategories(song);
-        const matchesCat = cat === "TODAS" || songCats.includes(cat);
+        const matchesCat =
+          chosenFilters.length === 0 || chosenFilters.every(fc => songCats.includes(fc));
         const matchesLetter =
           selectedLetter === "TODAS" ||
           (song.title && song.title.trim().toUpperCase().startsWith(selectedLetter));
@@ -1539,7 +1545,7 @@ sembrando tu paz y amor.`
       if (filtered.length === 0) {
         listContainer.innerHTML = `
           <div class="empty-state">
-            No hay canciones que coincidan con este filtro.
+            No hay canciones que coincidan con estos filtros.
           </div>
         `;
         return;
