@@ -193,6 +193,7 @@
 
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.5rem;
     }
 
@@ -375,6 +376,49 @@
     .badge-audio {
       background: #dcfce7;
       color: #166534;
+    }
+
+    /* Repertorios / Celebraciones */
+    .playlist-song-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.75rem 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      margin-bottom: 0.55rem;
+    }
+
+    .playlist-song-row:hover {
+      background: #fffbeb;
+    }
+
+    .playlist-order-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .add-to-playlist-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.85rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 1.15rem;
     }
 
     /* Multi-category selector inside modal */
@@ -707,19 +751,25 @@
         <button class="tab-btn" id="tabPersonal" onclick="switchMode('personal')">
           🎸 Mi Cancionero Personal
         </button>
+        <button class="tab-btn" id="tabPlaylists" onclick="switchMode('playlists')">
+          📋 Repertorios / Celebraciones
+        </button>
       </div>
 
       <div class="toolbar-right">
+        <button class="btn btn-primary btn-sm" id="btnNewPlaylist" onclick="openPlaylistModal()" style="display:none;">
+          + Nuevo Apartado
+        </button>
         <button class="btn btn-primary btn-sm" id="btnNewSong" onclick="openModal()" style="display:none;">
           + Nueva Canción
         </button>
         <button class="btn btn-outline btn-sm" id="btnSeed" onclick="seedInitialSongs()" style="display:none;">
           ✨ Cargar cantos iniciales
         </button>
-        <button class="btn btn-outline btn-sm" onclick="exportJson()">
+        <button class="btn btn-outline btn-sm" id="btnExportJson" onclick="exportJson()">
           ⬇ Exportar .json
         </button>
-        <label class="btn btn-outline btn-sm" style="margin:0;">
+        <label class="btn btn-outline btn-sm" id="btnImportJson" style="margin:0;">
           ⬆ Importar .json
           <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJson(event)" />
         </label>
@@ -730,9 +780,13 @@
   <main class="container">
     <!-- Sidebar -->
     <aside class="sidebar">
-      <div class="sidebar-controls">
+      <div class="sidebar-controls" id="songSidebarControls">
         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por título, autor o letra..." oninput="renderList()" />
         <select id="categoryFilter" class="select-input" onchange="renderList()"></select>
+      </div>
+
+      <div class="sidebar-controls" id="playlistSidebarControls" style="display:none;">
+        <input type="text" id="playlistSearchInput" class="search-input" placeholder="Buscar apartado (ej: Misa 6/12, Adoración, Rosario)..." oninput="renderPlaylistList()" />
       </div>
 
       <div class="alpha-bar" id="alphaBar"></div>
@@ -830,6 +884,32 @@ no has buscado ni a sabios ni a ricos..."></textarea>
     </div>
   </div>
 
+  <!-- Modal Crear / Editar Apartado de Repertorio (Misa, Adoración, Rosario...) -->
+  <div class="modal-backdrop" id="playlistModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="playlistModalTitle">Nuevo Apartado</h3>
+        <button class="btn btn-outline btn-sm" onclick="closePlaylistModal()">✕</button>
+      </div>
+
+      <form id="playlistForm" onsubmit="savePlaylist(event)">
+        <input type="hidden" id="playlistId" />
+        <div class="form-group">
+          <label for="playlistTitle">Título del apartado *</label>
+          <input type="text" id="playlistTitle" class="form-control" required placeholder="Ej: Misa 6/12, Adoración 19 hs, Rosario..." />
+        </div>
+        <div class="form-group">
+          <label for="playlistNotes">Notas del encuentro o celebración (opcional)</label>
+          <textarea id="playlistNotes" class="form-control notes-textarea" placeholder="Ej: Llevar guitarra criolla y cejilla, rezar misterios gozosos..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closePlaylistModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Apartado</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Firebase SDK (Compat v10 para archivo único HTML) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -900,22 +980,26 @@ sembrando tu paz y amor.`
     ];
 
     let currentUser = null;
-    let currentMode = "base";
+    let currentMode = "base"; // 'base', 'personal', 'playlists'
+    let activeSongSourceMode = "base"; // origen de la canción abierta cuando viene desde un apartado
     let baseSongs = [];
     let personalSongs = [];
+    let userPlaylists = [];
     let userCustomCategories = [];
     let selectedModalCategories = new Set();
     let modalAudioSrc = "";
     let modalAudioName = "";
     let selectedSongId = null;
+    let selectedPlaylistId = null;
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
-    let modeShift = "none"; // 'none', 'toMajor', 'toMinor'
-    let chordNotation = "american"; // 'american' o 'latin'
+    let modeShift = "none";
+    let chordNotation = "american";
     let scrollInterval = null;
     let scrollSpeed = 0;
     let unsubscribeBase = null;
     let unsubscribePersonal = null;
+    let unsubscribePlaylists = null;
     let unsubscribeUserCats = null;
 
     function getSongCategories(song) {
@@ -983,6 +1067,7 @@ sembrando tu paz y amor.`
           <button class="btn btn-light btn-sm" onclick="logoutGoogle()">Salir</button>
         `;
         listenPersonalSongs(user.uid);
+        listenUserPlaylists(user.uid);
         listenUserCustomCategories(user.uid);
       } else {
         authArea.innerHTML = `
@@ -991,16 +1076,18 @@ sembrando tu paz y amor.`
           </button>
         `;
         if (unsubscribePersonal) unsubscribePersonal();
+        if (unsubscribePlaylists) unsubscribePlaylists();
         if (unsubscribeUserCats) unsubscribeUserCats();
         personalSongs = [];
+        userPlaylists = [];
         userCustomCategories = [];
-        if (currentMode === "personal") {
+        if (currentMode === "personal" || currentMode === "playlists") {
           switchMode("base");
         }
       }
       updateActionButtons();
       updateCategoryDropdown();
-      renderList();
+      renderSidebarByMode();
       renderViewer();
     });
 
@@ -1010,7 +1097,7 @@ sembrando tu paz y amor.`
           baseSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           updateActionButtons();
           updateCategoryDropdown();
-          renderList();
+          renderSidebarByMode();
           renderViewer();
         },
         err => {
@@ -1036,8 +1123,24 @@ sembrando tu paz y amor.`
           personalSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           updateActionButtons();
           updateCategoryDropdown();
-          renderList();
+          renderSidebarByMode();
           renderViewer();
+        });
+    }
+
+    function listenUserPlaylists(uid) {
+      if (unsubscribePlaylists) unsubscribePlaylists();
+      unsubscribePlaylists = db
+        .collection("usuarios")
+        .doc(uid)
+        .collection("repertorios")
+        .orderBy("title")
+        .onSnapshot(snapshot => {
+          userPlaylists = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          if (currentMode === "playlists") {
+            renderPlaylistList();
+            renderPlaylistViewer();
+          }
         });
     }
 
@@ -1062,11 +1165,14 @@ sembrando tu paz y amor.`
     }
 
     function switchMode(mode) {
-      if (mode === "personal" && !currentUser) {
+      if ((mode === "personal" || mode === "playlists") && !currentUser) {
         loginGoogle();
         return;
       }
       currentMode = mode;
+      if (mode === "base" || mode === "personal") {
+        activeSongSourceMode = mode;
+      }
       selectedSongId = null;
       transposeSemitones = 0;
       modeShift = "none";
@@ -1074,11 +1180,24 @@ sembrando tu paz y amor.`
 
       document.getElementById("tabBase").classList.toggle("active", mode === "base");
       document.getElementById("tabPersonal").classList.toggle("active", mode === "personal");
+      document.getElementById("tabPlaylists").classList.toggle("active", mode === "playlists");
+
+      document.getElementById("songSidebarControls").style.display = mode === "playlists" ? "none" : "flex";
+      document.getElementById("playlistSidebarControls").style.display = mode === "playlists" ? "flex" : "none";
+      document.getElementById("alphaBar").style.display = mode === "playlists" ? "none" : "flex";
 
       updateActionButtons();
       updateCategoryDropdown();
-      renderList();
+      renderSidebarByMode();
       renderViewer();
+    }
+
+    function renderSidebarByMode() {
+      if (currentMode === "playlists") {
+        renderPlaylistList();
+      } else {
+        renderList();
+      }
     }
 
     function isAdmin() {
@@ -1086,18 +1205,25 @@ sembrando tu paz y amor.`
     }
 
     function canEditCurrentMode() {
-      if (currentMode === "personal") return !!currentUser;
+      if (currentMode === "personal" || currentMode === "playlists") return !!currentUser;
       if (currentMode === "base") return isAdmin();
       return false;
     }
 
     function updateActionButtons() {
-      const btnNew = document.getElementById("btnNewSong");
+      const btnNewSong = document.getElementById("btnNewSong");
+      const btnNewPlaylist = document.getElementById("btnNewPlaylist");
       const btnSeed = document.getElementById("btnSeed");
+      const btnExport = document.getElementById("btnExportJson");
+      const btnImport = document.getElementById("btnImportJson");
       const activeList = currentMode === "base" ? baseSongs : personalSongs;
 
-      btnNew.style.display = canEditCurrentMode() ? "inline-flex" : "none";
-      btnSeed.style.display = canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
+      const isPlaylistTab = currentMode === "playlists";
+      btnNewPlaylist.style.display = isPlaylistTab && currentUser ? "inline-flex" : "none";
+      btnNewSong.style.display = !isPlaylistTab && canEditCurrentMode() ? "inline-flex" : "none";
+      btnSeed.style.display = !isPlaylistTab && canEditCurrentMode() && activeList.length === 0 ? "inline-flex" : "none";
+      btnExport.style.display = isPlaylistTab ? "none" : "inline-flex";
+      btnImport.style.display = isPlaylistTab ? "none" : "inline-flex";
     }
 
     function updateCategoryDropdown() {
@@ -1183,11 +1309,301 @@ sembrando tu paz y amor.`
 
     function selectSong(id) {
       selectedSongId = id;
+      if (currentMode === "base" || currentMode === "personal") {
+        activeSongSourceMode = currentMode;
+      }
       transposeSemitones = 0;
       modeShift = "none";
       stopAutoScroll();
       renderList();
       renderViewer();
+    }
+
+    // Apartados: Misa, Adoración, Rosario, etc.
+    function renderPlaylistList() {
+      const listContainer = document.getElementById("songList");
+      const query = (document.getElementById("playlistSearchInput")?.value || "").toLowerCase().trim();
+
+      const filtered = userPlaylists.filter(pl => {
+        const titleMatch = pl.title && pl.title.toLowerCase().includes(query);
+        const notesMatch = pl.notes && pl.notes.toLowerCase().includes(query);
+        return !query || titleMatch || notesMatch;
+      });
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="empty-state">
+            Todavía no creaste apartados.<br/>
+            Tocá <strong>+ Nuevo Apartado</strong> para armar uno (ej: <em>Misa 6/12</em>, <em>Adoración</em>, <em>Rosario</em>).
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filtered
+        .map(pl => {
+          const count = Array.isArray(pl.items) ? pl.items.length : 0;
+          return `
+            <div class="song-item ${pl.id === selectedPlaylistId ? "active" : ""}" onclick="selectPlaylist('${pl.id}')">
+              <div class="song-item-title">📋 ${escapeHtml(pl.title)}</div>
+              <div class="song-item-meta">
+                <span>${count} ${count === 1 ? "canción" : "canciones"}</span>
+                ${pl.notes ? `<span style="font-style:italic;">${escapeHtml(pl.notes)}</span>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function selectPlaylist(id) {
+      selectedPlaylistId = id;
+      selectedSongId = null;
+      transposeSemitones = 0;
+      modeShift = "none";
+      stopAutoScroll();
+      renderPlaylistList();
+      renderPlaylistViewer();
+    }
+
+    function openPlaylistModal(id = null) {
+      if (!currentUser) {
+        loginGoogle();
+        return;
+      }
+      const modal = document.getElementById("playlistModal");
+      document.getElementById("playlistForm").reset();
+
+      if (id) {
+        const pl = userPlaylists.find(p => p.id === id);
+        if (!pl) return;
+        document.getElementById("playlistModalTitle").textContent = "Editar Apartado";
+        document.getElementById("playlistId").value = pl.id;
+        document.getElementById("playlistTitle").value = pl.title || "";
+        document.getElementById("playlistNotes").value = pl.notes || "";
+      } else {
+        document.getElementById("playlistModalTitle").textContent = "Nuevo Apartado";
+        document.getElementById("playlistId").value = "";
+      }
+
+      modal.classList.add("open");
+    }
+
+    function closePlaylistModal() {
+      document.getElementById("playlistModal").classList.remove("open");
+    }
+
+    async function savePlaylist(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const id = document.getElementById("playlistId").value;
+      const title = document.getElementById("playlistTitle").value.trim();
+      const notes = document.getElementById("playlistNotes").value.trim();
+      if (!title) return;
+
+      const col = db.collection("usuarios").doc(currentUser.uid).collection("repertorios");
+
+      try {
+        if (id) {
+          await col.doc(id).update({
+            title,
+            notes,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } else {
+          const docRef = await col.add({
+            title,
+            notes,
+            items: [],
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          selectedPlaylistId = docRef.id;
+        }
+        closePlaylistModal();
+      } catch (err) {
+        alert("Error al guardar el apartado: " + err.message);
+      }
+    }
+
+    async function deletePlaylist(id) {
+      if (!currentUser) return;
+      if (!confirm("¿Seguro que querés eliminar este apartado?")) return;
+      try {
+        await db.collection("usuarios").doc(currentUser.uid).collection("repertorios").doc(id).delete();
+        if (selectedPlaylistId === id) selectedPlaylistId = null;
+        renderPlaylistViewer();
+      } catch (err) {
+        alert("Error al eliminar el apartado: " + err.message);
+      }
+    }
+
+    function findSongByRef(songId, source) {
+      if (source === "personal") {
+        return personalSongs.find(s => s.id === songId) || baseSongs.find(s => s.id === songId);
+      }
+      return baseSongs.find(s => s.id === songId) || personalSongs.find(s => s.id === songId);
+    }
+
+    async function addSongToCurrentPlaylist() {
+      if (!currentUser || !selectedPlaylistId) return;
+      const selectEl = document.getElementById("addSongSelect");
+      if (!selectEl || !selectEl.value) return;
+
+      const [srcMode, songId] = selectEl.value.split("::");
+      const pl = userPlaylists.find(p => p.id === selectedPlaylistId);
+      if (!pl) return;
+
+      const currentItems = Array.isArray(pl.items) ? [...pl.items] : [];
+      currentItems.push({ songId, source: srcMode });
+
+      try {
+        await db
+          .collection("usuarios")
+          .doc(currentUser.uid)
+          .collection("repertorios")
+          .doc(selectedPlaylistId)
+          .update({
+            items: currentItems,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+      } catch (err) {
+        alert("No se pudo agregar la canción al apartado: " + err.message);
+      }
+    }
+
+    async function movePlaylistItem(index, delta) {
+      if (!currentUser || !selectedPlaylistId) return;
+      const pl = userPlaylists.find(p => p.id === selectedPlaylistId);
+      if (!pl || !Array.isArray(pl.items)) return;
+
+      const items = [...pl.items];
+      const nextIndex = index + delta;
+      if (nextIndex < 0 || nextIndex >= items.length) return;
+
+      const temp = items[index];
+      items[index] = items[nextIndex];
+      items[nextIndex] = temp;
+
+      await db
+        .collection("usuarios")
+        .doc(currentUser.uid)
+        .collection("repertorios")
+        .doc(selectedPlaylistId)
+        .update({ items });
+    }
+
+    async function removePlaylistItem(index) {
+      if (!currentUser || !selectedPlaylistId) return;
+      const pl = userPlaylists.find(p => p.id === selectedPlaylistId);
+      if (!pl || !Array.isArray(pl.items)) return;
+
+      const items = pl.items.filter((_, idx) => idx !== index);
+      await db
+        .collection("usuarios")
+        .doc(currentUser.uid)
+        .collection("repertorios")
+        .doc(selectedPlaylistId)
+        .update({ items });
+    }
+
+    function openSongFromPlaylist(songId, srcMode) {
+      activeSongSourceMode = srcMode || "base";
+      selectedSongId = songId;
+      transposeSemitones = 0;
+      modeShift = "none";
+      stopAutoScroll();
+      renderViewer();
+    }
+
+    function renderPlaylistViewer() {
+      const viewer = document.getElementById("viewer");
+      const pl = userPlaylists.find(p => p.id === selectedPlaylistId);
+
+      if (!pl) {
+        viewer.innerHTML = `
+          <div class="empty-state">
+            <h3>Repertorios y Celebraciones</h3>
+            <p style="margin-top:0.5rem;">Seleccioná un apartado de la izquierda o creá uno nuevo (como <em>Misa 6/12</em>, <em>Adoración</em> o <em>Rosario</em>) para ir sumando canciones.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const personalOpts = personalSongs
+        .map(s => `<option value="personal::${s.id}">🎸 ${escapeHtml(s.title)}</option>`)
+        .join("");
+      const baseOpts = baseSongs
+        .map(s => `<option value="base::${s.id}">📖 ${escapeHtml(s.title)}</option>`)
+        .join("");
+
+      const items = Array.isArray(pl.items) ? pl.items : [];
+      const rowsHtml = items.length
+        ? items
+            .map((item, idx) => {
+              const song = findSongByRef(item.songId, item.source);
+              const title = song ? song.title : "Canción no disponible";
+              const author = song ? song.author || "Tradicional" : "";
+              const cats = song ? getSongCategories(song) : [];
+              const badges = cats.map(c => `<span class="badge">${escapeHtml(c)}</span>`).join("");
+
+              return `
+                <div class="playlist-song-row">
+                  <div style="display:flex; align-items:center; gap:0.65rem; flex:1; cursor:pointer;" onclick="openSongFromPlaylist('${escapeAttribute(item.songId)}', '${escapeAttribute(item.source || "base")}')">
+                    <span class="playlist-order-num">${idx + 1}</span>
+                    <div>
+                      <div style="font-weight:700; color:var(--primary);">${escapeHtml(title)}</div>
+                      <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(author)}</div>
+                      <div class="badges-wrap" style="margin-top:0.2rem;">${badges}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:0.3rem; align-items:center;">
+                    <button class="btn btn-outline btn-sm" title="Subir orden" onclick="movePlaylistItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+                    <button class="btn btn-outline btn-sm" title="Bajar orden" onclick="movePlaylistItem(${idx}, 1)" ${idx === items.length - 1 ? "disabled" : ""}>↓</button>
+                    <button class="btn btn-outline btn-sm" onclick="openSongFromPlaylist('${escapeAttribute(item.songId)}', '${escapeAttribute(item.source || "base")}')">Ver letra</button>
+                    <button class="btn btn-danger btn-sm" title="Quitar de este apartado" onclick="removePlaylistItem(${idx})">✕</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")
+        : `
+          <div class="empty-state" style="padding:2rem 1rem;">
+            Este apartado todavía no tiene canciones. Elegí una arriba y tocá <strong>+ Sumar al apartado</strong>.
+          </div>
+        `;
+
+      viewer.innerHTML = `
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <h2>📋 ${escapeHtml(pl.title)}</h2>
+            <div class="viewer-subtitle">
+              <span>${items.length} ${items.length === 1 ? "canción" : "canciones"} en este repertorio</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="openPlaylistModal('${pl.id}')">✎ Renombrar / Notas</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePlaylist('${pl.id}')">🗑 Eliminar apartado</button>
+          </div>
+        </div>
+
+        ${
+          pl.notes && pl.notes.trim()
+            ? `<div class="notes-box"><strong>📝 Notas del apartado:</strong><br/>${escapeHtml(pl.notes.trim())}</div>`
+            : ""
+        }
+
+        <div class="add-to-playlist-bar">
+          <select id="addSongSelect" class="select-input" style="flex:1; min-width:220px;">
+            <option value="">Seleccioná una canción para sumar a este apartado...</option>
+            ${personalOpts ? `<optgroup label="Mi Cancionero Personal">${personalOpts}</optgroup>` : ""}
+            ${baseOpts ? `<optgroup label="Catálogo Base Litúrgico">${baseOpts}</optgroup>` : ""}
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addSongToCurrentPlaylist()">+ Sumar al apartado</button>
+        </div>
+
+        <div>${rowsHtml}</div>
+      `;
     }
 
     // Música: Notas, Transposición entre Mayores y Menores, y Cifrado (Mayores MAYÚSCULA, menores minúscula)
@@ -1389,12 +1805,10 @@ sembrando tu paz y amor.`
       return { currentIdx, targetIsMinor };
     }
 
-    // Genera las 24 opciones: 12 Mayores y 12 Menores para transportar a cualquier tono
     function buildToneOptionsHtml(song) {
       const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
       const options = [];
 
-      // 12 Tonos Mayores
       options.push(`<optgroup label="Tonos Mayores">`);
       NOTES_SHARP.forEach((sharpNote, idx) => {
         const amLabel = sharpNote.toUpperCase();
@@ -1405,7 +1819,6 @@ sembrando tu paz y amor.`
       });
       options.push(`</optgroup>`);
 
-      // 12 Tonos Menores
       options.push(`<optgroup label="Tonos Menores">`);
       NOTES_SHARP.forEach((sharpNote, idx) => {
         const amLabel = sharpNote.toLowerCase() + "m";
@@ -1419,9 +1832,17 @@ sembrando tu paz y amor.`
       return options.join("");
     }
 
-    function selectDirectTone(songId, valueStr) {
+    function getActiveSongObject() {
+      if (!selectedSongId) return null;
+      if (currentMode === "playlists") {
+        return findSongByRef(selectedSongId, activeSongSourceMode);
+      }
       const source = currentMode === "base" ? baseSongs : personalSongs;
-      const song = source.find(s => s.id === songId);
+      return source.find(s => s.id === selectedSongId) || null;
+    }
+
+    function selectDirectTone(valueStr) {
+      const song = getActiveSongObject();
       if (!song) return;
 
       const [targetMode, idxStr] = valueStr.split(":");
@@ -1462,9 +1883,13 @@ sembrando tu paz y amor.`
     }
 
     function renderViewer() {
+      if (currentMode === "playlists" && !selectedSongId) {
+        renderPlaylistViewer();
+        return;
+      }
+
       const viewer = document.getElementById("viewer");
-      const source = currentMode === "base" ? baseSongs : personalSongs;
-      const song = source.find(s => s.id === selectedSongId);
+      const song = getActiveSongObject();
 
       if (!song) {
         viewer.innerHTML = `
@@ -1476,8 +1901,13 @@ sembrando tu paz y amor.`
         return;
       }
 
-      const canEdit = canEditCurrentMode();
+      const canEdit = currentMode !== "playlists" && canEditCurrentMode();
       const showCopyToPersonal = currentMode === "base" && currentUser;
+      const backToPlaylistBtn =
+        currentMode === "playlists" && selectedPlaylistId
+          ? `<button class="btn btn-outline btn-sm" onclick="selectedSongId=null; renderPlaylistViewer();">← Volver al apartado</button>`
+          : "";
+
       const songCats = getSongCategories(song);
       const badgesHtml = songCats
         .map(c => {
@@ -1521,6 +1951,7 @@ sembrando tu paz y amor.`
           </div>
 
           <div class="no-print" style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            ${backToPlaylistBtn}
             ${
               showCopyToPersonal
                 ? `<button class="btn btn-primary btn-sm" onclick="copyToPersonal('${song.id}')">＋ Copiar a mi cancionero</button>`
@@ -1540,7 +1971,7 @@ sembrando tu paz y amor.`
         <div class="viewer-tools no-print">
           <div class="tool-group">
             <span class="tool-label">Tono:</span>
-            <select class="tone-select-sm" title="Elegir cualquier tono mayor o menor" onchange="selectDirectTone('${song.id}', this.value)">
+            <select class="tone-select-sm" title="Elegir cualquier tono mayor o menor" onchange="selectDirectTone(this.value)">
               ${buildToneOptionsHtml(song)}
             </select>
             <button class="btn btn-outline btn-sm" title="Bajar 1 tono entero" onclick="changeTranspose(-2)">-1</button>
