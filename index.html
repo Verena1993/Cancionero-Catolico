@@ -227,7 +227,7 @@
       margin: 1.25rem auto;
       padding: 0 1.5rem;
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 350px 1fr;
       gap: 1.25rem;
       align-items: start;
     }
@@ -330,23 +330,79 @@
 
     .song-item-meta {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 0.3rem;
       margin-top: 0.25rem;
       font-size: 0.76rem;
       color: var(--text-muted);
-      gap: 0.5rem;
+    }
+
+    .badges-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      align-items: center;
     }
 
     .badge {
       display: inline-block;
-      padding: 0.15rem 0.5rem;
+      padding: 0.14rem 0.5rem;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 600;
       background: #fef3c7;
       color: #92400e;
       white-space: nowrap;
+    }
+
+    .badge-custom {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    /* Multi-category selector inside modal */
+    .cat-picker-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem;
+      background: #fafafa;
+      max-height: 175px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s;
+    }
+
+    .cat-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .cat-chip.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .custom-cat-row {
+      display: flex;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
     }
 
     /* Main Viewer */
@@ -379,10 +435,10 @@
     .viewer-subtitle {
       font-size: 0.88rem;
       color: var(--text-muted);
-      margin-top: 0.25rem;
+      margin-top: 0.35rem;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 0.65rem;
       align-items: center;
     }
 
@@ -476,7 +532,7 @@
       background: #ffffff;
       border-radius: 12px;
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       max-height: 90vh;
       overflow-y: auto;
       padding: 1.5rem;
@@ -520,7 +576,7 @@
     textarea.form-control {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.86rem;
-      min-height: 260px;
+      min-height: 230px;
       line-height: 1.5;
     }
 
@@ -656,20 +712,25 @@
           </div>
         </div>
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="songCategory">Momento Litúrgico / Categoría *</label>
-            <select id="songCategory" class="select-input" required></select>
+        <div class="form-group">
+          <label>Momentos Litúrgicos / Categorías * (podés seleccionar una o varias)</label>
+          <div class="cat-picker-box" id="categoryPicker"></div>
+
+          <div class="custom-cat-row" id="customCatBox" style="display:none;">
+            <input type="text" id="newCustomCatInput" class="form-control" placeholder="Crear categoría propia (ej: Misa de Niños, Fogón, Casamiento...)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomCategory();}" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="addCustomCategory()">+ Agregar</button>
           </div>
+        </div>
+
+        <div class="form-grid">
           <div class="form-group">
             <label for="songKey">Tonalidad original (opcional)</label>
             <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D..." />
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="songNotes">Notas litúrgicas / Ritmo / Cejilla (opcional)</label>
-          <input type="text" id="songNotes" class="form-control" placeholder="Ej: Cejilla en 2° traste • Ritmo de zamba" />
+          <div class="form-group">
+            <label for="songNotes">Notas litúrgicas / Ritmo / Cejilla (opcional)</label>
+            <input type="text" id="songNotes" class="form-control" placeholder="Ej: Cejilla en 2° traste • Ritmo de zamba" />
+          </div>
         </div>
 
         <div class="form-group">
@@ -712,7 +773,7 @@ no has buscado ni a sabios ni a ricos..."></textarea>
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    const CATEGORIES = [
+    const BASE_CATEGORIES = [
       "Entrada",
       "Kyrie / Perdón",
       "Gloria",
@@ -741,6 +802,7 @@ no has buscado ni a sabios ni a ricos..."></textarea>
         title: "Vienen con Alegría",
         author: "Cesáreo Gabaráin",
         category: "Entrada",
+        categories: ["Entrada"],
         key: "C",
         notes: "Ritmo alegre de marcha",
         content: `[ESTRIBILLO]
@@ -764,99 +826,10 @@ a un mundo que busca y que no alcanza
 caminos de amor y de amistad.`
       },
       {
-        title: "Hoy Perdóname",
-        author: "Tradicional Litúrgico",
-        category: "Kyrie / Perdón",
-        key: "C",
-        notes: "Arpegio suave",
-        content: `[ESTROFA 1]
-C         Am         F          G
-Hoy perdóname, hoy por siempre,
-C              C7            F          Fm
-sin mirar la mentira, lo vacío de nuestras vidas,
-C              Am            Dm         G7
-nuestra falta de amor y caridad.
-
-[ESTROFA 2]
-C         Am         F          G
-Hoy perdóname, hoy por siempre,
-C              C7            F          Fm
-aún sabiendo que he caído, que de Ti siempre había huido,
-C         G7         C
-hoy regreso arrepentido, vuelvo a Ti.`
-      },
-      {
-        title: "Gloria (Giombini)",
-        author: "Marcello Giombini",
-        category: "Gloria",
-        key: "C",
-        notes: "Acompañamiento rítmico",
-        content: `[ESTRIBILLO]
-C     G     Am    Em     F     C     G
-Gloria, Gloria, a Dios en el cielo
-C     G     Am    Em     F   G     C
-y en la tierra a los hombres paz.
-
-[ESTROFA]
-C                 G
-Te alabamos y te bendecimos,
-Am                Em
-te adoramos y glorificamos,
-F                 C
-y nosotros hoy te damos gracias
-D7                G
-por tu grande y eterna gloria.`
-      },
-      {
-        title: "Te Presentamos el Vino y el Pan",
-        author: "Juan A. Espinosa",
-        category: "Ofertorio",
-        key: "D",
-        notes: "Ritmo tranquilo",
-        content: `[ESTRIBILLO]
-D              G         D
-Te presentamos el vino y el pan,
-G          D       A7        D
-bendito seas por siempre, Señor.
-
-[ESTROFA 1]
-D              G         D
-Bendito seas, Señor,
-G                    D
-por este pan que nos diste,
-G                 D        Bm
-fruto de la tierra y del trabajo
-E7         A7
-de los hombres.`
-      },
-      {
-        title: "Santo (Zamba)",
-        author: "Folklore Litúrgico Argentino",
-        category: "Santo",
-        key: "Am",
-        notes: "Rasgueo de zamba",
-        content: `[ESTROFA]
-Am          E7          Am
-Santo, Santo, Santo es el Señor,
-A7                      Dm
-Dios del universo, Santo es el Señor.
-G7                      C
-Llenos están el cielo y la tierra
-E7                      Am
-de tu gloria, Hosanna.
-
-[ESTRIBILLO]
-A7                      Dm
-Hosanna, Hosanna, Hosanna en el cielo.
-G7                      C
-Hosanna, Hosanna, Hosanna en el cielo.
-E7                      Am
-Bendito el que viene en nombre del Señor.`
-      },
-      {
         title: "Pescador de Hombres",
         author: "Cesáreo Gabaráin",
         category: "Comunión",
+        categories: ["Comunión", "Misión / Jóvenes"],
         key: "C",
         notes: "Cejilla opcional según registro vocal",
         content: `[ESTROFA 1]
@@ -876,74 +849,6 @@ F             G7         C    Am
 En la arena he dejado mi barca,
 Dm            G7         C
 junto a Ti buscaré otro mar.`
-      },
-      {
-        title: "Alma Misionera",
-        author: "Enrique Brasil",
-        category: "Salida / Envío",
-        key: "G",
-        notes: "Rasgueo balada",
-        content: `[ESTROFA 1]
-G             D          Em
-Señor, toma mi vida nueva
-C                        G
-antes de que la espera
-              D
-desgaste años en mí.
-G             D          Em
-Estoy dispuesto a lo que quieras,
-C                        G
-no importa lo que sea,
-      D       G   D7
-Tú llámame a servir.
-
-[ESTRIBILLO]
-G             D
-Llévame donde los hombres
-Em            C
-necesiten tus palabras,
-G                        D
-necesiten mis ganas de vivir.`
-      },
-      {
-        title: "Junto a Ti María",
-        author: "Kairoi",
-        category: "María",
-        key: "D",
-        notes: "Arpegio o rasgueo suave",
-        content: `[ESTROFA 1]
-D             A          Bm
-Junto a Ti, María,
-F#m                      G
-como un niño quiero estar,
-D                        Em
-tómame en tus brazos,
-              A7
-guíame en mi caminar.
-
-[ESTRIBILLO]
-D             A          Bm
-Madre, Madre,
-F#m           G          D
-Madre, Madre.
-Em            A7         D
-Madre, Madre.`
-      },
-      {
-        title: "Ven Espíritu Santo",
-        author: "Baruch",
-        category: "Espíritu Santo",
-        key: "C",
-        notes: "Ideal para adoración o Pentecostés",
-        content: `[ESTRIBILLO]
-C             G          Am
-Ven, Espíritu Santo,
-F             Dm         G7
-ven a iluminar
-C             G          Am
-nuestras inteligencias
-F             G7         C
-y a preservarnos del mal.`
       }
     ];
 
@@ -951,24 +856,41 @@ y a preservarnos del mal.`
     let currentMode = "base"; // 'base' o 'personal'
     let baseSongs = [];
     let personalSongs = [];
+    let userCustomCategories = [];
+    let selectedModalCategories = new Set();
     let selectedSongId = null;
     let selectedLetter = "TODAS";
     let transposeSteps = 0;
     let scrollInterval = null;
-    let scrollSpeed = 0; // 0 = apagado, 1 = lento, 2 = medio, 3 = rápido
+    let scrollSpeed = 0;
     let unsubscribeBase = null;
     let unsubscribePersonal = null;
+    let unsubscribeUserCats = null;
 
-    // Inicializar selectores y barra alfabética
+    // Normaliza las categorías de cualquier canción (compatibilidad con category único o array categories)
+    function getSongCategories(song) {
+      if (Array.isArray(song.categories) && song.categories.length > 0) {
+        return song.categories.filter(Boolean);
+      }
+      if (song.category && typeof song.category === "string") {
+        return [song.category];
+      }
+      return ["Varios"];
+    }
+
+    // Devuelve todas las categorías disponibles según el modo y los cantos cargados
+    function getAvailableCategories() {
+      const set = new Set(BASE_CATEGORIES);
+      if (currentMode === "personal") {
+        userCustomCategories.forEach(c => set.add(c));
+        personalSongs.forEach(s => getSongCategories(s).forEach(c => set.add(c)));
+      } else {
+        baseSongs.forEach(s => getSongCategories(s).forEach(c => set.add(c)));
+      }
+      return Array.from(set);
+    }
+
     function initUI() {
-      const catSelect = document.getElementById("songCategory");
-      CATEGORIES.forEach(cat => {
-        const opt = document.createElement("option");
-        opt.value = cat;
-        opt.textContent = cat;
-        catSelect.appendChild(opt);
-      });
-
       const alphaBar = document.getElementById("alphaBar");
       const letters = ["TODAS", ..."ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("")];
       letters.forEach(l => {
@@ -1013,6 +935,7 @@ y a preservarnos del mal.`
           <button class="btn btn-light btn-sm" onclick="logoutGoogle()">Salir</button>
         `;
         listenPersonalSongs(user.uid);
+        listenUserCustomCategories(user.uid);
       } else {
         authArea.innerHTML = `
           <button class="btn btn-gold" onclick="loginGoogle()">
@@ -1020,12 +943,15 @@ y a preservarnos del mal.`
           </button>
         `;
         if (unsubscribePersonal) unsubscribePersonal();
+        if (unsubscribeUserCats) unsubscribeUserCats();
         personalSongs = [];
+        userCustomCategories = [];
         if (currentMode === "personal") {
           switchMode("base");
         }
       }
       updateActionButtons();
+      updateCategoryDropdown();
       renderList();
       renderViewer();
     });
@@ -1066,6 +992,27 @@ y a preservarnos del mal.`
           updateCategoryDropdown();
           renderList();
           renderViewer();
+        });
+    }
+
+    // Escuchar Categorías personalizadas del usuario
+    function listenUserCustomCategories(uid) {
+      if (unsubscribeUserCats) unsubscribeUserCats();
+      unsubscribeUserCats = db
+        .collection("usuarios")
+        .doc(uid)
+        .collection("config")
+        .doc("categorias")
+        .onSnapshot(doc => {
+          if (doc.exists && Array.isArray(doc.data().lista)) {
+            userCustomCategories = doc.data().lista;
+          } else {
+            userCustomCategories = [];
+          }
+          updateCategoryDropdown();
+          if (document.getElementById("songModal").classList.contains("open")) {
+            renderCategoryPicker();
+          }
         });
     }
 
@@ -1111,16 +1058,23 @@ y a preservarnos del mal.`
       const filter = document.getElementById("categoryFilter");
       const currentVal = filter.value || "TODAS";
       const list = currentMode === "base" ? baseSongs : personalSongs;
+      const allCats = getAvailableCategories();
 
       filter.innerHTML = `<option value="TODAS">Todas las categorías (${list.length})</option>`;
-      CATEGORIES.forEach(cat => {
-        const count = list.filter(s => s.category === cat).length;
+      allCats.forEach(cat => {
+        const count = list.filter(s => getSongCategories(s).includes(cat)).length;
+        const isCustom = !BASE_CATEGORIES.includes(cat);
         const opt = document.createElement("option");
         opt.value = cat;
-        opt.textContent = `${cat} (${count})`;
+        opt.textContent = `${isCustom ? "★ " : ""}${cat} (${count})`;
         filter.appendChild(opt);
       });
-      filter.value = currentVal;
+
+      if ([...filter.options].some(o => o.value === currentVal)) {
+        filter.value = currentVal;
+      } else {
+        filter.value = "TODAS";
+      }
     }
 
     function renderList() {
@@ -1130,7 +1084,8 @@ y a preservarnos del mal.`
       const source = currentMode === "base" ? baseSongs : personalSongs;
 
       const filtered = source.filter(song => {
-        const matchesCat = cat === "TODAS" || song.category === cat;
+        const songCats = getSongCategories(song);
+        const matchesCat = cat === "TODAS" || songCats.includes(cat);
         const matchesLetter =
           selectedLetter === "TODAS" ||
           (song.title && song.title.trim().toUpperCase().startsWith(selectedLetter));
@@ -1138,7 +1093,8 @@ y a preservarnos del mal.`
           !query ||
           (song.title && song.title.toLowerCase().includes(query)) ||
           (song.author && song.author.toLowerCase().includes(query)) ||
-          (song.content && song.content.toLowerCase().includes(query));
+          (song.content && song.content.toLowerCase().includes(query)) ||
+          songCats.some(c => c.toLowerCase().includes(query));
         return matchesCat && matchesLetter && matchesQuery;
       });
 
@@ -1152,17 +1108,25 @@ y a preservarnos del mal.`
       }
 
       listContainer.innerHTML = filtered
-        .map(
-          song => `
-        <div class="song-item ${song.id === selectedSongId ? "active" : ""}" onclick="selectSong('${song.id}')">
-          <div class="song-item-title">${escapeHtml(song.title)}</div>
-          <div class="song-item-meta">
-            <span>${escapeHtml(song.author || "Tradicional")}</span>
-            <span class="badge">${escapeHtml(song.category)}</span>
-          </div>
-        </div>
-      `
-        )
+        .map(song => {
+          const cats = getSongCategories(song);
+          const badgesHtml = cats
+            .map(c => {
+              const customClass = !BASE_CATEGORIES.includes(c) ? " badge-custom" : "";
+              return `<span class="badge${customClass}">${escapeHtml(c)}</span>`;
+            })
+            .join("");
+
+          return `
+            <div class="song-item ${song.id === selectedSongId ? "active" : ""}" onclick="selectSong('${song.id}')">
+              <div class="song-item-title">${escapeHtml(song.title)}</div>
+              <div class="song-item-meta">
+                <span>${escapeHtml(song.author || "Tradicional")}</span>
+                <div class="badges-wrap">${badgesHtml}</div>
+              </div>
+            </div>
+          `;
+        })
         .join("");
     }
 
@@ -1209,7 +1173,6 @@ y a preservarnos del mal.`
       return chordCount > 0 && chordCount / tokens.length >= 0.6;
     }
 
-    // Soporta tanto acordes arriba de la letra como formato ChordPro [Am]Letra
     function formatSongContent(raw, steps) {
       const lines = raw.split("\n");
       const output = [];
@@ -1217,13 +1180,11 @@ y a preservarnos del mal.`
       for (let line of lines) {
         const trimmed = line.trim();
 
-        // Etiqueta de sección [ESTRIBILLO], [ESTROFA 1]
         if (/^\[[^\]]+\]$/.test(trimmed) && !/^\[[A-G][#b]?/.test(trimmed)) {
           output.push(`<span class="section-tag">${escapeHtml(trimmed.slice(1, -1))}</span>`);
           continue;
         }
 
-        // Formato ChordPro inline: [C]Hola [G]mundo
         if (/\[[A-G][#b]?[^\]]*\]/.test(line)) {
           let chordLine = "";
           let lyricLine = "";
@@ -1250,7 +1211,6 @@ y a preservarnos del mal.`
           continue;
         }
 
-        // Línea de acordes sobre la letra
         if (isChordLine(line)) {
           const transposedLine = line.replace(/[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/[A-G][#b]?)?/g, m =>
             transposeChordToken(m, steps)
@@ -1281,6 +1241,13 @@ y a preservarnos del mal.`
 
       const canEdit = canEditCurrentMode();
       const showCopyToPersonal = currentMode === "base" && currentUser;
+      const songCats = getSongCategories(song);
+      const badgesHtml = songCats
+        .map(c => {
+          const customClass = !BASE_CATEGORIES.includes(c) ? " badge-custom" : "";
+          return `<span class="badge${customClass}">${escapeHtml(c)}</span>`;
+        })
+        .join("");
 
       viewer.innerHTML = `
         <div class="viewer-header">
@@ -1288,7 +1255,7 @@ y a preservarnos del mal.`
             <h2>${escapeHtml(song.title)}</h2>
             <div class="viewer-subtitle">
               <span><strong>Autor:</strong> ${escapeHtml(song.author || "Tradicional")}</span>
-              <span class="badge">${escapeHtml(song.category)}</span>
+              <div class="badges-wrap">${badgesHtml}</div>
               ${song.key ? `<span><strong>Tono base:</strong> ${escapeHtml(song.key)}</span>` : ""}
               ${song.notes ? `<span>• <em>${escapeHtml(song.notes)}</em></span>` : ""}
             </div>
@@ -1383,6 +1350,64 @@ y a preservarnos del mal.`
       document.body.classList.toggle("atril-mode");
     }
 
+    // Selector múltiple de categorías en el Modal
+    function renderCategoryPicker() {
+      const container = document.getElementById("categoryPicker");
+      const allCats = getAvailableCategories();
+
+      container.innerHTML = allCats
+        .map(cat => {
+          const isSelected = selectedModalCategories.has(cat);
+          const isCustom = !BASE_CATEGORIES.includes(cat);
+          return `
+            <span class="cat-chip ${isSelected ? "selected" : ""}" onclick="toggleModalCategory('${cat.replace(/'/g, "\\'")}')">
+              ${isSelected ? "✓ " : ""}${isCustom ? "★ " : ""}${escapeHtml(cat)}
+            </span>
+          `;
+        })
+        .join("");
+    }
+
+    function toggleModalCategory(cat) {
+      if (selectedModalCategories.has(cat)) {
+        selectedModalCategories.delete(cat);
+      } else {
+        selectedModalCategories.add(cat);
+      }
+      renderCategoryPicker();
+    }
+
+    async function addCustomCategory() {
+      if (!currentUser) return;
+      const input = document.getElementById("newCustomCatInput");
+      const rawName = input.value.trim();
+      if (!rawName) return;
+
+      const existing = getAvailableCategories().find(c => c.toLowerCase() === rawName.toLowerCase());
+      const finalName = existing || rawName;
+
+      selectedModalCategories.add(finalName);
+      input.value = "";
+
+      if (!existing && currentMode === "personal") {
+        const updatedList = Array.from(new Set([...userCustomCategories, finalName]));
+        userCustomCategories = updatedList;
+        try {
+          await db
+            .collection("usuarios")
+            .doc(currentUser.uid)
+            .collection("config")
+            .doc("categorias")
+            .set({ lista: updatedList }, { merge: true });
+        } catch (err) {
+          console.error("Error guardando categoría personalizada:", err);
+        }
+      }
+
+      updateCategoryDropdown();
+      renderCategoryPicker();
+    }
+
     // CRUD en Firestore
     function getTargetCollection() {
       if (currentMode === "base") {
@@ -1396,6 +1421,10 @@ y a preservarnos del mal.`
       const form = document.getElementById("songForm");
       form.reset();
 
+      // Mostrar creación de categoría personalizada en Mi Cancionero Personal (o para admin)
+      const customBox = document.getElementById("customCatBox");
+      customBox.style.display = currentMode === "personal" || isAdmin() ? "flex" : "none";
+
       if (id) {
         const source = currentMode === "base" ? baseSongs : personalSongs;
         const song = source.find(s => s.id === id);
@@ -1404,16 +1433,18 @@ y a preservarnos del mal.`
         document.getElementById("songId").value = song.id;
         document.getElementById("songTitle").value = song.title || "";
         document.getElementById("songAuthor").value = song.author || "";
-        document.getElementById("songCategory").value = song.category || CATEGORIES[0];
         document.getElementById("songKey").value = song.key || "";
         document.getElementById("songNotes").value = song.notes || "";
         document.getElementById("songContent").value = song.content || "";
+        selectedModalCategories = new Set(getSongCategories(song));
       } else {
         document.getElementById("modalTitle").textContent =
           currentMode === "base" ? "Nueva Canción (Catálogo Base)" : "Nueva Canción (Mi Cancionero)";
         document.getElementById("songId").value = "";
+        selectedModalCategories = new Set();
       }
 
+      renderCategoryPicker();
       modal.classList.add("open");
     }
 
@@ -1425,11 +1456,18 @@ y a preservarnos del mal.`
       e.preventDefault();
       if (!canEditCurrentMode()) return;
 
+      const chosenCategories = Array.from(selectedModalCategories);
+      if (chosenCategories.length === 0) {
+        alert("Seleccioná al menos una categoría para la canción.");
+        return;
+      }
+
       const id = document.getElementById("songId").value;
       const data = {
         title: document.getElementById("songTitle").value.trim(),
         author: document.getElementById("songAuthor").value.trim(),
-        category: document.getElementById("songCategory").value,
+        category: chosenCategories[0], // Compatibilidad con versiones anteriores
+        categories: chosenCategories,  // Soporte de múltiples categorías
         key: document.getElementById("songKey").value.trim(),
         notes: document.getElementById("songNotes").value.trim(),
         content: document.getElementById("songContent").value,
@@ -1474,6 +1512,9 @@ y a preservarnos del mal.`
 
       try {
         const { id: _oldId, ...rest } = song;
+        const cats = getSongCategories(song);
+        rest.category = cats[0];
+        rest.categories = cats;
         rest.copiedFromBase = true;
         rest.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         const docRef = await db
@@ -1504,23 +1545,27 @@ y a preservarnos del mal.`
           });
         });
         await batch.commit();
-        alert("¡Se cargaron los 9 cantos litúrgicos iniciales!");
+        alert("¡Se cargaron los cantos litúrgicos iniciales!");
       } catch (err) {
         alert("Error al cargar cantos iniciales: " + err.message);
       }
     }
 
-    // Exportar e Importar JSON
+    // Exportar e Importar JSON (soporta múltiples categorías)
     function exportJson() {
       const source = currentMode === "base" ? baseSongs : personalSongs;
-      const cleanData = source.map(({ title, author, category, key, notes, content }) => ({
-        title,
-        author: author || "",
-        category: category || "Varios",
-        key: key || "",
-        notes: notes || "",
-        content: content || ""
-      }));
+      const cleanData = source.map(song => {
+        const cats = getSongCategories(song);
+        return {
+          title: song.title,
+          author: song.author || "",
+          category: cats[0],
+          categories: cats,
+          key: song.key || "",
+          notes: song.notes || "",
+          content: song.content || ""
+        };
+      });
 
       const blob = new Blob([JSON.stringify(cleanData, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1549,22 +1594,52 @@ y a preservarnos del mal.`
 
           const col = getTargetCollection();
           const batch = db.batch();
+          let importedCount = 0;
+          const newCustomFound = new Set(userCustomCategories);
+
           parsed.forEach(item => {
             if (item.title && item.content) {
+              let cats = [];
+              if (Array.isArray(item.categories) && item.categories.length > 0) {
+                cats = item.categories.map(c => String(c).trim()).filter(Boolean);
+              } else if (item.category) {
+                cats = [String(item.category).trim()];
+              } else {
+                cats = ["Varios"];
+              }
+
+              cats.forEach(c => {
+                if (!BASE_CATEGORIES.includes(c)) newCustomFound.add(c);
+              });
+
               const ref = col.doc();
               batch.set(ref, {
                 title: item.title,
                 author: item.author || "",
-                category: CATEGORIES.includes(item.category) ? item.category : "Varios",
+                category: cats[0],
+                categories: cats,
                 key: item.key || "",
                 notes: item.notes || "",
                 content: item.content,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
               });
+              importedCount++;
             }
           });
+
           await batch.commit();
-          alert(`Se importaron ${parsed.length} canciones correctamente.`);
+
+          if (currentMode === "personal" && newCustomFound.size > userCustomCategories.length) {
+            const updatedList = Array.from(newCustomFound);
+            await db
+              .collection("usuarios")
+              .doc(currentUser.uid)
+              .collection("config")
+              .doc("categorias")
+              .set({ lista: updatedList }, { merge: true });
+          }
+
+          alert(`Se importaron ${importedCount} canciones correctamente.`);
         } catch (err) {
           alert("Error al importar el archivo .json: " + err.message);
         }
