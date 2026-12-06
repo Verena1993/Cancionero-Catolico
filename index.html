@@ -271,15 +271,87 @@
       background: var(--bg-subtle);
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      gap: 0.55rem;
+    }
+
+    .filter-section {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .filter-section-header {
+      width: 100%;
+      border: none;
+      background: #f8f9fa;
+      padding: 0.42rem 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .filter-section-header:hover {
+      background: #fffbeb;
+    }
+
+    .filter-chips-wrap {
+      padding: 0.45rem 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+
+    .filter-chips-wrap.collapsed {
+      display: none;
+    }
+
+    .mini-filter-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 0.16rem 0.5rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .mini-filter-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .mini-filter-chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .active-filter-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 600;
     }
 
     .search-input, .select-input, .form-control {
       width: 100%;
-      padding: 0.55rem 0.75rem;
+      padding: 0.52rem 0.72rem;
       border: 1px solid var(--border);
       border-radius: 7px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-family: inherit;
       background: #ffffff;
     }
@@ -441,7 +513,7 @@
       border-radius: 8px;
       padding: 0.65rem;
       background: #fafafa;
-      max-height: 165px;
+      max-height: 175px;
       overflow-y: auto;
       display: flex;
       flex-wrap: wrap;
@@ -859,7 +931,38 @@
     <aside class="sidebar" id="sidebarPanel">
       <div class="sidebar-controls" id="songSidebarControls">
         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por título, autor o letra..." oninput="renderList()" />
-        <select id="categoryFilter" class="select-input" onchange="renderList()"></select>
+
+        <div class="active-filter-bar" id="activeFilterBar">
+          <span id="activeFilterText">Filtro activo</span>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:0.15rem 0.45rem; font-size:0.7rem;" onclick="clearCategoryFilter()">Limpiar</button>
+        </div>
+
+        <!-- Filtro por Tiempo Litúrgico -->
+        <div class="filter-section">
+          <button type="button" class="filter-section-header" onclick="toggleFilterGroup('liturgicalTime')">
+            <span>Por tiempo litúrgico</span>
+            <span id="icon_liturgicalTime">−</span>
+          </button>
+          <div class="filter-chips-wrap" id="group_liturgicalTime"></div>
+        </div>
+
+        <!-- Filtro por Momento de la Misa -->
+        <div class="filter-section">
+          <button type="button" class="filter-section-header" onclick="toggleFilterGroup('massMoment')">
+            <span>Por momento de la misa</span>
+            <span id="icon_massMoment">−</span>
+          </button>
+          <div class="filter-chips-wrap" id="group_massMoment"></div>
+        </div>
+
+        <!-- Filtro por Otros Temas / Categorías propias -->
+        <div class="filter-section">
+          <button type="button" class="filter-section-header" onclick="toggleFilterGroup('otherTopics')">
+            <span>Por otros temas</span>
+            <span id="icon_otherTopics">+</span>
+          </button>
+          <div class="filter-chips-wrap collapsed" id="group_otherTopics"></div>
+        </div>
       </div>
 
       <div class="sidebar-controls" id="playlistSidebarControls" style="display:none;">
@@ -877,7 +980,7 @@
     <section class="viewer" id="viewer">
       <div class="empty-state">
         <h3>Seleccioná un canto de la lista</h3>
-        <p style="margin-top:0.5rem;">Podés filtrar por momento de la Misa, tiempo litúrgico o buscar por letra y acordes.</p>
+        <p style="margin-top:0.5rem;">Podés filtrar por tiempo litúrgico, momento de la misa o buscar por letra y acordes.</p>
       </div>
     </section>
   </main>
@@ -918,7 +1021,7 @@
         </div>
 
         <div class="form-group">
-          <label>Momentos Litúrgicos / Categorías * (podés seleccionar una o varias)</label>
+          <label>Tiempo litúrgico / Momento de la misa / Temas * (podés seleccionar una o varias)</label>
           <div class="cat-picker-box" id="categoryPicker"></div>
 
           <div class="custom-cat-row" id="customCatBox" style="display:none;">
@@ -1024,28 +1127,42 @@ no has buscado ni a sabios ni a ricos..."></textarea>
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    const BASE_CATEGORIES = [
-      "Entrada",
-      "Kyrie / Perdón",
-      "Gloria",
-      "Salmo / Meditación",
-      "Aleluya / Evangelio",
-      "Ofertorio",
-      "Santo",
-      "Cordero / Paz",
-      "Comunión",
-      "Acción de Gracias",
-      "Salida / Envío",
-      "Adoración / Santísimo",
-      "Alabanzas",
-      "Espíritu Santo",
-      "María",
+    const LITURGICAL_TIME_CATEGORIES = [
       "Adviento",
       "Navidad",
       "Cuaresma",
-      "Semana Santa / Pascua",
-      "Misión / Jóvenes",
-      "Varios"
+      "Pascua",
+      "Pentecostés"
+    ];
+
+    const MASS_MOMENT_CATEGORIES = [
+      "Entrada",
+      "Gloria",
+      "Salmo",
+      "Aleluya",
+      "Ofertorio",
+      "Santo",
+      "Cordero",
+      "Comunión",
+      "Meditación",
+      "Salida"
+    ];
+
+    const OTHER_TOPIC_CATEGORIES = [
+      "Adoración",
+      "Alabanzas",
+      "Animación / RCC",
+      "Espíritu Santo",
+      "María",
+      "Niños",
+      "Joven",
+      "Varias"
+    ];
+
+    const BASE_CATEGORIES = [
+      ...MASS_MOMENT_CATEGORIES,
+      ...LITURGICAL_TIME_CATEGORIES,
+      ...OTHER_TOPIC_CATEGORIES
     ];
 
     const INITIAL_SONGS = [
@@ -1083,6 +1200,7 @@ sembrando tu paz y amor.`
     let modalAudioName = "";
     let selectedSongId = null;
     let selectedPlaylistId = null;
+    let selectedCategoryFilter = "TODAS";
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
     let modeShift = "none";
@@ -1101,7 +1219,7 @@ sembrando tu paz y amor.`
       if (song.category && typeof song.category === "string") {
         return [song.category];
       }
-      return ["Varios"];
+      return ["Varias"];
     }
 
     function getAvailableCategories() {
@@ -1113,6 +1231,66 @@ sembrando tu paz y amor.`
         baseSongs.forEach(s => getSongCategories(s).forEach(c => set.add(c)));
       }
       return Array.from(set);
+    }
+
+    function toggleFilterGroup(groupKey) {
+      const wrap = document.getElementById("group_" + groupKey);
+      const icon = document.getElementById("icon_" + groupKey);
+      if (!wrap || !icon) return;
+      const isCollapsed = wrap.classList.toggle("collapsed");
+      icon.textContent = isCollapsed ? "+" : "−";
+    }
+
+    function selectCategoryFilter(cat) {
+      selectedCategoryFilter = cat;
+      renderCategoryFiltersUI();
+      renderList();
+    }
+
+    function clearCategoryFilter() {
+      selectedCategoryFilter = "TODAS";
+      renderCategoryFiltersUI();
+      renderList();
+    }
+
+    function renderCategoryFiltersUI() {
+      const list = currentMode === "base" ? baseSongs : personalSongs;
+      const activeBar = document.getElementById("activeFilterBar");
+      const activeText = document.getElementById("activeFilterText");
+
+      if (selectedCategoryFilter !== "TODAS") {
+        activeBar.style.display = "flex";
+        activeText.textContent = `Filtro: ${selectedCategoryFilter}`;
+      } else {
+        activeBar.style.display = "none";
+      }
+
+      const renderChipsInto = (containerId, categoriesArr) => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = categoriesArr
+          .map(cat => {
+            const count = list.filter(s => getSongCategories(s).includes(cat)).length;
+            const isActive = selectedCategoryFilter === cat;
+            return `
+              <button type="button" class="mini-filter-chip ${isActive ? "active" : ""}" onclick="selectCategoryFilter('${escapeAttribute(cat)}')">
+                ${escapeHtml(cat)} (${count})
+              </button>
+            `;
+          })
+          .join("");
+      };
+
+      renderChipsInto("group_liturgicalTime", LITURGICAL_TIME_CATEGORIES);
+      renderChipsInto("group_massMoment", MASS_MOMENT_CATEGORIES);
+
+      const extraCustomCats = Array.from(
+        new Set([
+          ...userCustomCategories,
+          ...list.flatMap(s => getSongCategories(s)).filter(c => !BASE_CATEGORIES.includes(c))
+        ])
+      );
+      renderChipsInto("group_otherTopics", [...OTHER_TOPIC_CATEGORIES, ...extraCustomCats]);
     }
 
     function initUI() {
@@ -1131,7 +1309,7 @@ sembrando tu paz y amor.`
         alphaBar.appendChild(btn);
       });
 
-      updateCategoryDropdown();
+      renderCategoryFiltersUI();
     }
 
     function loginGoogle() {
@@ -1178,7 +1356,7 @@ sembrando tu paz y amor.`
         }
       }
       updateActionButtons();
-      updateCategoryDropdown();
+      renderCategoryFiltersUI();
       renderSidebarByMode();
       renderViewer();
     });
@@ -1188,7 +1366,7 @@ sembrando tu paz y amor.`
         snapshot => {
           baseSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           updateActionButtons();
-          updateCategoryDropdown();
+          renderCategoryFiltersUI();
           renderSidebarByMode();
           renderViewer();
         },
@@ -1214,7 +1392,7 @@ sembrando tu paz y amor.`
         .onSnapshot(snapshot => {
           personalSongs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           updateActionButtons();
-          updateCategoryDropdown();
+          renderCategoryFiltersUI();
           renderSidebarByMode();
           renderViewer();
         });
@@ -1253,7 +1431,7 @@ sembrando tu paz y amor.`
           } else {
             userCustomCategories = [];
           }
-          updateCategoryDropdown();
+          renderCategoryFiltersUI();
           if (document.getElementById("songModal").classList.contains("open")) {
             renderCategoryPicker();
           }
@@ -1270,6 +1448,7 @@ sembrando tu paz y amor.`
         activeSongSourceMode = mode;
       }
       selectedSongId = null;
+      selectedCategoryFilter = "TODAS";
       transposeSemitones = 0;
       modeShift = "none";
       stopAutoScroll();
@@ -1294,7 +1473,7 @@ sembrando tu paz y amor.`
       }
 
       updateActionButtons();
-      updateCategoryDropdown();
+      renderCategoryFiltersUI();
       renderSidebarByMode();
       renderViewer();
     }
@@ -1335,33 +1514,10 @@ sembrando tu paz y amor.`
       btnImport.style.display = !isPlaylistTab && !isFeedbackTab ? "inline-flex" : "none";
     }
 
-    function updateCategoryDropdown() {
-      const filter = document.getElementById("categoryFilter");
-      const currentVal = filter.value || "TODAS";
-      const list = currentMode === "base" ? baseSongs : personalSongs;
-      const allCats = getAvailableCategories();
-
-      filter.innerHTML = `<option value="TODAS">Todas las categorías (${list.length})</option>`;
-      allCats.forEach(cat => {
-        const count = list.filter(s => getSongCategories(s).includes(cat)).length;
-        const isCustom = !BASE_CATEGORIES.includes(cat);
-        const opt = document.createElement("option");
-        opt.value = cat;
-        opt.textContent = `${isCustom ? "★ " : ""}${cat} (${count})`;
-        filter.appendChild(opt);
-      });
-
-      if ([...filter.options].some(o => o.value === currentVal)) {
-        filter.value = currentVal;
-      } else {
-        filter.value = "TODAS";
-      }
-    }
-
     function renderList() {
       const listContainer = document.getElementById("songList");
       const query = document.getElementById("searchInput").value.toLowerCase().trim();
-      const cat = document.getElementById("categoryFilter").value;
+      const cat = selectedCategoryFilter;
       const source = currentMode === "base" ? baseSongs : personalSongs;
 
       const filtered = source.filter(song => {
@@ -1807,7 +1963,6 @@ sembrando tu paz y amor.`
       `;
     }
 
-    // Guardar nota directamente desde el visor sin abrir modal
     async function saveInlineNote(songId, srcMode) {
       const textarea = document.getElementById("inlineSongNoteInput");
       if (!textarea) return;
@@ -1946,7 +2101,7 @@ sembrando tu paz y amor.`
         intervals.push(11);
         formula += " + 7M";
       } else if (has7) {
-        intervals.push(isMinor ? 10 : 10);
+        intervals.push(10);
         formula += isMinor ? " + b7 (Menor 7)" : " + b7 (Dominante 7)";
       }
 
@@ -2130,7 +2285,6 @@ sembrando tu paz y amor.`
     }
 
     function wrapClickableChords(formattedChordLine) {
-      // Envuelve acordes americanos o latinos en spans clicables sin romper etiquetas HTML
       const chordPattern = /\b(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?\b/g;
       return formattedChordLine.replace(chordPattern, match => {
         return `<span class="chord-clickable" title="Ver cómo se forma ${escapeAttribute(match)}" onclick="openChordFormationModal('${escapeAttribute(match)}')">${match}</span>`;
@@ -2592,7 +2746,7 @@ sembrando tu paz y amor.`
         }
       }
 
-      updateCategoryDropdown();
+      renderCategoryFiltersUI();
       renderCategoryPicker();
     }
 
@@ -2808,7 +2962,7 @@ sembrando tu paz y amor.`
               } else if (item.category) {
                 cats = [String(item.category).trim()];
               } else {
-                cats = ["Varios"];
+                cats = ["Varias"];
               }
 
               cats.forEach(c => {
