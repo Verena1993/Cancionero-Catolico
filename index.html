@@ -653,12 +653,32 @@
       gap: 0.65rem;
     }
 
-    .photo-preview-img {
+    .crop-stage {
+      position: relative;
+      display: inline-block;
       max-width: 100%;
-      max-height: 220px;
+      user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .photo-preview-img {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
       border-radius: 10px;
       border: 1px solid var(--border);
       object-fit: contain;
+      pointer-events: none;
+    }
+
+    .crop-selection-box {
+      position: absolute;
+      border: 2px solid var(--primary);
+      background: rgba(56, 152, 168, 0.22);
+      border-radius: 6px;
+      display: none;
+      pointer-events: none;
     }
 
     .media-section {
@@ -1249,26 +1269,34 @@
 
   <!-- Modal Convertir Foto / Captura a Canción -->
   <div class="modal-backdrop" id="photoConvertModal">
-    <div class="modal" style="max-width:640px;">
+    <div class="modal" style="max-width:680px;">
       <div class="modal-header">
         <h3>📷 Convertir foto o captura a formato de canción</h3>
         <button type="button" class="btn btn-outline btn-sm" onclick="closePhotoConvertModal()">✕</button>
       </div>
 
       <div class="photo-drop-box">
-        <img id="photoConvertPreview" class="photo-preview-img" alt="Vista previa de captura o foto" style="display:none;" />
+        <div class="crop-stage" id="cropStage" style="display:none;" onmousedown="startPhotoCrop(event)" onmousemove="movePhotoCrop(event)" onmouseup="endPhotoCrop()" onmouseleave="endPhotoCrop()" ontouchstart="startPhotoCrop(event)" ontouchmove="movePhotoCrop(event)" ontouchend="endPhotoCrop()">
+          <img id="photoConvertPreview" class="photo-preview-img" alt="Vista previa de captura o foto" />
+          <div id="cropSelectionBox" class="crop-selection-box"></div>
+        </div>
         <p id="photoConvertStatus" style="font-size:0.86rem; font-weight:600; color:var(--primary);">
           Seleccioná una foto o captura de pantalla con la letra y los acordes...
         </p>
-        <label class="btn btn-primary btn-sm" style="margin:0;">
-          Elegir foto o captura
-          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
-        </label>
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center;">
+          <label class="btn btn-primary btn-sm" style="margin:0;">
+            Elegir foto o captura
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSongPhotoUpload(event)" />
+          </label>
+          <button type="button" class="btn btn-outline btn-sm" id="btnReRunCroppedOcr" style="display:none;" onclick="runOcrOnSelectedRegion()">
+            ✂️ Leer solo recuadro marcado
+          </button>
+        </div>
       </div>
 
       <div class="form-group" style="margin-top:1rem;">
-        <label for="photoRawOcrText">Texto leído desde la imagen (podés corregirlo antes de convertir)</label>
-        <textarea id="photoRawOcrText" class="form-control notes-textarea" style="min-height:130px; font-family:'JetBrains Mono', monospace;" placeholder="Acá aparecerá el texto reconocido de la foto o captura..."></textarea>
+        <label for="photoRawOcrText">Texto limpio detectado (podés editarlo antes de convertir)</label>
+        <textarea id="photoRawOcrText" class="form-control notes-textarea" style="min-height:140px; font-family:'JetBrains Mono', monospace;" placeholder="Acá aparecerá el texto limpio de la foto o captura..."></textarea>
       </div>
 
       <div class="modal-footer">
@@ -1579,6 +1607,12 @@ sembrando tu paz y amor.`
     let unsubscribeSharedSongbooks = null;
     let unsubscribePlaylists = null;
     let unsubscribeUserCats = null;
+
+    let currentPhotoFile = null;
+    let isCroppingPhoto = false;
+    let cropStartPoint = { x: 0, y: 0 };
+    let cropRectPercent = null;
+    let lastExtractedAuthor = "";
 
     function persistNavigationState() {
       try {
@@ -2315,20 +2349,121 @@ sembrando tu paz y amor.`
       btnImport.style.display = isAdmin() && !isPlaylistTab && !isFeedbackTab && canEditCurrentMode() ? "inline-flex" : "none";
     }
 
-    function openPhotoConvertModal() {
-      if (!canEditCurrentMode()) {
-        alert("Seleccioná un cancionero donde tengas permiso para agregar canciones.");
-        return;
-      }
-      document.getElementById("photoConvertPreview").style.display = "none";
-      document.getElementById("photoRawOcrText").value = "";
-      document.getElementById("photoConvertStatus").textContent =
-        "Seleccioná una foto o captura de pantalla con la letra y los acordes...";
-      document.getElementById("photoConvertModal").classList.add("open");
-    }
-
     function closePhotoConvertModal() {
       document.getElementById("photoConvertModal").classList.remove("open");
+    }
+
+    function getPointerRelativePercent(e) {
+      const stage = document.getElementById("cropStage");
+      const rect = stage.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const y = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      return { x, y };
+    }
+
+    function startPhotoCrop(e) {
+      if (!currentPhotoFile) return;
+      isCroppingPhoto = true;
+      cropStartPoint = getPointerRelativePercent(e);
+      cropRectPercent = { x: cropStartPoint.x, y: cropStartPoint.y, w: 0, h: 0 };
+      updateCropOverlay();
+    }
+
+    function movePhotoCrop(e) {
+      if (!isCroppingPhoto) return;
+      if (e.cancelable) e.preventDefault();
+      const pt = getPointerRelativePercent(e);
+      const x = Math.min(cropStartPoint.x, pt.x);
+      const y = Math.min(cropStartPoint.y, pt.y);
+      const w = Math.abs(pt.x - cropStartPoint.x);
+      const h = Math.abs(pt.y - cropStartPoint.y);
+      cropRectPercent = { x, y, w, h };
+      updateCropOverlay();
+    }
+
+    function endPhotoCrop() {
+      if (!isCroppingPhoto) return;
+      isCroppingPhoto = false;
+      const btnCrop = document.getElementById("btnReRunCroppedOcr");
+      if (cropRectPercent && cropRectPercent.w > 0.05 && cropRectPercent.h > 0.05) {
+        btnCrop.style.display = "inline-flex";
+      } else {
+        cropRectPercent = null;
+        document.getElementById("cropSelectionBox").style.display = "none";
+        btnCrop.style.display = "none";
+      }
+    }
+
+    function updateCropOverlay() {
+      const box = document.getElementById("cropSelectionBox");
+      if (!cropRectPercent || cropRectPercent.w <= 0.01 || cropRectPercent.h <= 0.01) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      box.style.left = `${cropRectPercent.x * 100}%`;
+      box.style.top = `${cropRectPercent.y * 100}%`;
+      box.style.width = `${cropRectPercent.w * 100}%`;
+      box.style.height = `${cropRectPercent.h * 100}%`;
+    }
+
+    function createCroppedImageBlob(imgEl, rectPct) {
+      return new Promise(resolve => {
+        const canvas = document.createElement("canvas");
+        const sx = Math.round(imgEl.naturalWidth * rectPct.x);
+        const sy = Math.round(imgEl.naturalHeight * rectPct.y);
+        const sw = Math.max(20, Math.round(imgEl.naturalWidth * rectPct.w));
+        const sh = Math.max(20, Math.round(imgEl.naturalHeight * rectPct.h));
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
+        canvas.toBlob(blob => resolve(blob || imgEl.src), "image/png");
+      });
+    }
+
+    async function executeOcrRecognition(imageSource) {
+      const statusEl = document.getElementById("photoConvertStatus");
+      const ocrArea = document.getElementById("photoRawOcrText");
+      statusEl.textContent = "⏳ Leyendo y limpiando la canción de la imagen...";
+
+      try {
+        if (!window.Tesseract) {
+          throw new Error("El lector de imágenes no cargó.");
+        }
+        const result = await window.Tesseract.recognize(imageSource, "spa", {
+          logger: m => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              statusEl.textContent = `⏳ Reconociendo texto (${Math.round(m.progress * 100)}%)...`;
+            }
+          }
+        });
+        const rawRecognized = (result?.data?.text || "").trim();
+        const cleanedParsed = convertRawTextToAppFormat(rawRecognized);
+        lastExtractedAuthor = cleanedParsed.author || "";
+
+        const previewLines = [];
+        if (cleanedParsed.title) previewLines.push(cleanedParsed.title);
+        if (cleanedParsed.author) previewLines.push(`AUTOR: ${cleanedParsed.author}`);
+        if (cleanedParsed.key) previewLines.push(`TONO: ${cleanedParsed.key}`);
+        if (cleanedParsed.content) previewLines.push("", cleanedParsed.content);
+
+        ocrArea.value = previewLines.join("\n").trim();
+        statusEl.textContent =
+          "✓ Listo. Si querés recortar solo el recuadro de la letra, arrastrá sobre la foto y tocá 'Leer solo recuadro'.";
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "No se pudo leer automáticamente; podés escribir el texto abajo.";
+      }
+    }
+
+    async function runOcrOnSelectedRegion() {
+      const preview = document.getElementById("photoConvertPreview");
+      if (!cropRectPercent || !preview.src) return;
+      const croppedSource = await createCroppedImageBlob(preview, cropRectPercent);
+      await executeOcrRecognition(croppedSource);
     }
 
     async function handleSongPhotoUpload(event) {
@@ -2341,37 +2476,21 @@ sembrando tu paz y amor.`
         return;
       }
 
+      currentPhotoFile = file;
+      cropRectPercent = null;
+      document.getElementById("cropSelectionBox").style.display = "none";
+      document.getElementById("btnReRunCroppedOcr").style.display = "none";
+
       const modal = document.getElementById("photoConvertModal");
+      const stage = document.getElementById("cropStage");
       const preview = document.getElementById("photoConvertPreview");
-      const statusEl = document.getElementById("photoConvertStatus");
-      const ocrArea = document.getElementById("photoRawOcrText");
 
       modal.classList.add("open");
       const dataUrl = URL.createObjectURL(file);
       preview.src = dataUrl;
-      preview.style.display = "block";
-      statusEl.textContent = "⏳ Leyendo la imagen y reconociendo texto...";
+      stage.style.display = "inline-block";
 
-      try {
-        if (!window.Tesseract) {
-          throw new Error("El lector de imágenes no cargó. Verificá tu conexión e intentá de nuevo.");
-        }
-        const result = await window.Tesseract.recognize(file, "spa", {
-          logger: m => {
-            if (m.status === "recognizing text" && typeof m.progress === "number") {
-              statusEl.textContent = `⏳ Reconociendo texto de la captura (${Math.round(m.progress * 100)}%)...`;
-            }
-          }
-        });
-        const recognized = (result?.data?.text || "").trim();
-        ocrArea.value = recognized;
-        statusEl.textContent = recognized
-          ? "✓ Texto leído. Revisalo o tocá 'Pasar a formato de canción'."
-          : "No se detectó texto claro; podés escribir o pegar lo que ves en la foto.";
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = "No se pudo leer automáticamente la imagen; podés escribir el texto manualmente.";
-      }
+      await executeOcrRecognition(file);
     }
 
     function normalizeLatinChordToAmerican(token) {
@@ -2385,45 +2504,89 @@ sembrando tu paz y amor.`
       return finalRoot + (m[2] || "") + suf;
     }
 
+    function isUiNoiseLine(line) {
+      const t = line.trim();
+      if (!t) return false;
+      const noisePatterns = [
+        /todos los marcadores/i,
+        /pastoral de m[uú]sica/i,
+        /original\s+medio/i,
+        /acordes\s*[—\-–]\s*scroll/i,
+        /versiones disponibles/i,
+        /^letra y m[uú]sica$/i,
+        /^int[eé]rpretes$/i,
+        /^[a-z0-9\-]+\.(org|com|ar)\b/i,
+        /^(home|manual|acordes|contacto|buscar|cancionero)\b/i,
+        /^[\d\s\|\+\-−%<>«»•·€£¥@©®™\[\]\(\)\/\\:;.,!?=~_*]+$/
+      ];
+      return noisePatterns.some(rx => rx.test(t));
+    }
+
+    function stripSidebarPrefixNoise(line) {
+      return line
+        .replace(/^(?:[A-Z0-9]{1,3}\s+)?(?:Home|Manual|Acordes|Contacto)\s+/i, "")
+        .replace(/^\|\s*CANCIONERO.*$/i, "")
+        .trim();
+    }
+
     function convertRawTextToAppFormat(rawText) {
-      const cleaned = String(rawText || "")
+      const rawLines = String(rawText || "")
         .replace(/\r\n/g, "\n")
         .split("\n")
-        .map(l => l.replace(/\s+$/g, ""))
-        .filter((l, idx, arr) => !(l.trim() === "" && arr[idx - 1]?.trim() === ""));
+        .map(l => stripSidebarPrefixNoise(l.replace(/\s+$/g, "")))
+        .filter(l => !isUiNoiseLine(l));
 
-      const nonEmptyLines = cleaned.filter(l => l.trim().length > 0);
-      const title = nonEmptyLines[0]?.trim() || "Canción desde captura";
-
+      let title = "";
+      let author = "";
       let detectedKey = "";
-      const formattedLines = [];
+      const bodyLines = [];
 
-      for (let i = 1; i < cleaned.length; i++) {
-        const line = cleaned[i];
+      const chordTokenRegex = /^(?:(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?)$/i;
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i];
         const trimmed = line.trim();
 
         if (!trimmed) {
-          formattedLines.push("");
+          if (bodyLines.length > 0 && bodyLines[bodyLines.length - 1] !== "") {
+            bodyLines.push("");
+          }
+          continue;
+        }
+
+        const authorMatch = trimmed.match(/^(?:AUTOR|LETRA Y M[ÚU]SICA)\s*[:\-]\s*(.+)$/i);
+        if (authorMatch) {
+          author = authorMatch[1].trim();
+          continue;
+        }
+
+        if (/^(?:P\.|Pbro\.|Padre|Hna\.|Hno\.|Mons\.|Grupo|Coro|Ces[aá]reo|Osvaldo|Hakuna)\b/i.test(trimmed) && !author && trimmed.length < 48) {
+          author = trimmed;
           continue;
         }
 
         const keyMatch = trimmed.match(/^(?:TONO|KEY)\s*[:\-]\s*(.+)$/i);
         if (keyMatch) {
-          const rawKey = keyMatch[1].trim();
+          const rawKey = keyMatch[1].trim().split(/\s+/)[0];
           detectedKey = parseNoteIndex(rawKey) !== -1 ? normalizeLatinChordToAmerican(rawKey) : rawKey;
           continue;
         }
 
         if (/^(?:estribillo|coro|estrofa(?:\s*\d+)?|puente|intro|final)\s*:?$/i.test(trimmed)) {
-          formattedLines.push(`[${trimmed.replace(/:$/, "").toUpperCase()}]`);
+          bodyLines.push(`[${trimmed.replace(/:$/, "").toUpperCase()}]`);
           continue;
         }
 
         const tokens = trimmed.split(/\s+/);
-        const chordTokenRegex = /^(?:(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?)$/i;
         const chordMatches = tokens.filter(t => chordTokenRegex.test(t)).length;
+        const looksLikeChords = chordMatches > 0 && chordMatches / tokens.length >= 0.55;
 
-        if (chordMatches > 0 && chordMatches / tokens.length >= 0.55) {
+        if (!title && !looksLikeChords && trimmed.length >= 3 && trimmed.length <= 70 && !/[.,;]$/.test(trimmed)) {
+          title = trimmed;
+          continue;
+        }
+
+        if (looksLikeChords) {
           const americanLine = line.replace(
             /\b(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si)[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]*(?:\/(?:DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-Ga-g])[#b]?[0-9]*)?\b/g,
             match => normalizeLatinChordToAmerican(match)
@@ -2432,16 +2595,17 @@ sembrando tu paz y amor.`
             const firstChord = americanLine.trim().split(/\s+/)[0];
             if (firstChord) detectedKey = firstChord;
           }
-          formattedLines.push(americanLine);
+          bodyLines.push(americanLine);
         } else {
-          formattedLines.push(line);
+          bodyLines.push(line);
         }
       }
 
       return {
-        title,
+        title: title || "Canción desde captura",
+        author,
         key: detectedKey,
-        content: formattedLines.join("\n").trim()
+        content: bodyLines.join("\n").trim()
       };
     }
 
@@ -2457,6 +2621,7 @@ sembrando tu paz y amor.`
       openModal();
 
       document.getElementById("songTitle").value = converted.title;
+      document.getElementById("songAuthor").value = converted.author || lastExtractedAuthor || "";
       if (converted.key) {
         document.getElementById("songKey").value = converted.key;
       }
