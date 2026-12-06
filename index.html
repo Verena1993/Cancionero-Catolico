@@ -785,7 +785,7 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="songKey">Tonalidad original (opcional)</label>
-            <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, Am, D, Dm..." />
+            <input type="text" id="songKey" class="form-control" placeholder="Ej: C, G, am, D, dm..." />
           </div>
           <div class="form-group">
             <label for="songNotes">Resumen rápido (cejilla / ritmo)</label>
@@ -816,7 +816,7 @@
         <div class="form-group">
           <label for="songContent">Letra y Acordes * (podés poner acordes arriba de la letra o entre corchetes [C] [G])</label>
           <textarea id="songContent" class="form-control" required placeholder="[ESTROFA]
-C             G          Am
+C             G          am
 Tú has venido a la orilla,
 F                        G
 no has buscado ni a sabios ni a ricos..."></textarea>
@@ -836,7 +836,6 @@ no has buscado ni a sabios ni a ricos..."></textarea>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // Configuración de Firebase del proyecto cancionero-catolico-b37c2
     const firebaseConfig = {
       apiKey: "AIzaSyDJlyPerWYOUu2Q3Cp70tQhvYv82veB2JA",
       authDomain: "cancionero-catolico-b37c2.firebaseapp.com",
@@ -893,48 +892,10 @@ C                                    C7
 Vienen con alegría, Señor,
 F                                    C
 cantando vienen con alegría, Señor,
-G7                                   C   Am
+G7                                   C   am
 los que caminan por la vida, Señor,
 D7                  G7               C
-sembrando tu paz y amor.
-
-[ESTROFA 1]
-C                                    G7
-Vienen trayendo la esperanza
-                                     C
-a un mundo cargado de ansiedad,
-                                     G7
-a un mundo que busca y que no alcanza
-                                     C
-caminos de amor y de amistad.`
-      },
-      {
-        title: "Pescador de Hombres",
-        author: "Cesáreo Gabaráin",
-        category: "Comunión",
-        categories: ["Comunión", "Misión / Jóvenes"],
-        key: "C",
-        notes: "Cejilla opcional según registro vocal",
-        longNotes: "",
-        audioSrc: "",
-        audioName: "",
-        content: `[ESTROFA 1]
-C             G7         Am
-Tú has venido a la orilla,
-F                        G7
-no has buscado ni a sabios ni a ricos,
-C             G7         C    C7
-tan sólo quieres que yo te siga.
-
-[ESTRIBILLO]
-F             G7         C    Am
-Señor, me has mirado a los ojos,
-Dm            G7         C    C7
-sonriendo has dicho mi nombre.
-F             G7         C    Am
-En la arena he dejado mi barca,
-Dm            G7         C
-junto a Ti buscaré otro mar.`
+sembrando tu paz y amor.`
       }
     ];
 
@@ -949,6 +910,7 @@ junto a Ti buscaré otro mar.`
     let selectedSongId = null;
     let selectedLetter = "TODAS";
     let transposeSemitones = 0;
+    let modeShift = "none"; // 'none', 'toMajor', 'toMinor'
     let chordNotation = "american"; // 'american' o 'latin'
     let scrollInterval = null;
     let scrollSpeed = 0;
@@ -1107,6 +1069,7 @@ junto a Ti buscaré otro mar.`
       currentMode = mode;
       selectedSongId = null;
       transposeSemitones = 0;
+      modeShift = "none";
       stopAutoScroll();
 
       document.getElementById("tabBase").classList.toggle("active", mode === "base");
@@ -1221,12 +1184,13 @@ junto a Ti buscaré otro mar.`
     function selectSong(id) {
       selectedSongId = id;
       transposeSemitones = 0;
+      modeShift = "none";
       stopAutoScroll();
       renderList();
       renderViewer();
     }
 
-    // Música: Notas, Transposición y Cifrado (Mayores en MAYÚSCULA, menores en minúscula)
+    // Música: Notas, Transposición entre Mayores y Menores, y Cifrado (Mayores MAYÚSCULA, menores minúscula)
     const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_TO_SHARP = {
       Db: "C#",
@@ -1278,6 +1242,10 @@ junto a Ti buscaré otro mar.`
       return -1;
     }
 
+    function isMinorChordText(text) {
+      return /^m(?!aj|in)/i.test(text || "");
+    }
+
     function detectBaseChord(song) {
       if (song.key && parseNoteIndex(song.key) !== -1) {
         return song.key.trim();
@@ -1302,16 +1270,28 @@ junto a Ti buscaré otro mar.`
       return isMinor ? sharpNote.toLowerCase() : sharpNote.toUpperCase();
     }
 
-    function formatChordString(rootSharp, suffix, bassSharp) {
-      const isMinor = /^m(?!aj)/i.test(suffix || "");
-      let formattedRoot = formatSingleNote(rootSharp, isMinor);
-      let formattedSuffix = suffix || "";
+    function adjustSuffixForModeShift(suffix) {
+      let s = suffix || "";
+      if (modeShift === "toMajor" && isMinorChordText(s)) {
+        return s.replace(/^m(in)?/i, "");
+      }
+      if (modeShift === "toMinor" && !isMinorChordText(s) && !/^(maj|dim|aug|sus|add|[0-9])/i.test(s)) {
+        return "m" + s;
+      }
+      return s;
+    }
 
+    function formatChordString(rootSharp, rawSuffix, bassSharp) {
+      const suffix = adjustSuffixForModeShift(rawSuffix);
+      const isMinor = isMinorChordText(suffix);
+      const formattedRoot = formatSingleNote(rootSharp, isMinor);
+
+      let formattedSuffix = suffix || "";
       if (isMinor) {
         if (chordNotation === "latin") {
-          formattedSuffix = formattedSuffix.replace(/^m/i, "");
+          formattedSuffix = formattedSuffix.replace(/^m(in)?/i, "");
         } else {
-          formattedSuffix = "m" + formattedSuffix.replace(/^m/i, "");
+          formattedSuffix = "m" + formattedSuffix.replace(/^m(in)?/i, "");
         }
       }
 
@@ -1395,42 +1375,76 @@ junto a Ti buscaré otro mar.`
       return output.join("");
     }
 
-    function buildToneOptionsHtml(song) {
+    function getCurrentEffectiveToneInfo(song) {
       const baseChord = detectBaseChord(song);
-      const isMinorBase = /m(?!aj)/i.test(baseChord.replace(/^[A-G][#b]?/i, ""));
       const baseIdx = parseNoteIndex(baseChord);
       const effectiveBaseIdx = baseIdx === -1 ? 0 : baseIdx;
+      const baseIsMinor = isMinorChordText(baseChord.replace(/^[A-G][#b]?/i, ""));
 
-      return NOTES_SHARP.map((sharpNote, targetIdx) => {
-        const diff = (targetIdx - effectiveBaseIdx + 12) % 12;
-        const currentDiff = ((transposeSemitones % 12) + 12) % 12;
-        const selected = diff === currentDiff ? "selected" : "";
+      let targetIsMinor = baseIsMinor;
+      if (modeShift === "toMajor") targetIsMinor = false;
+      if (modeShift === "toMinor") targetIsMinor = true;
 
-        const amRoot = isMinorBase ? sharpNote.toLowerCase() : sharpNote.toUpperCase();
-        const amLabel = amRoot + (isMinorBase ? "m" : "");
-
-        const latRaw = AMERICAN_TO_LATIN_ROOT[sharpNote];
-        const latLabel = isMinorBase ? latRaw.toLowerCase() : latRaw.toUpperCase();
-
-        const displayLabel = chordNotation === "latin" ? `${latLabel} (${amLabel})` : `${amLabel} (${latLabel})`;
-
-        return `<option value="${targetIdx}" ${selected}>${displayLabel}</option>`;
-      }).join("");
+      const currentIdx = (effectiveBaseIdx + transposeSemitones + 120) % 12;
+      return { currentIdx, targetIsMinor };
     }
 
-    function selectDirectTone(songId, targetIdxStr) {
+    // Genera las 24 opciones: 12 Mayores y 12 Menores para transportar a cualquier tono
+    function buildToneOptionsHtml(song) {
+      const { currentIdx, targetIsMinor } = getCurrentEffectiveToneInfo(song);
+      const options = [];
+
+      // 12 Tonos Mayores
+      options.push(`<optgroup label="Tonos Mayores">`);
+      NOTES_SHARP.forEach((sharpNote, idx) => {
+        const amLabel = sharpNote.toUpperCase();
+        const latLabel = AMERICAN_TO_LATIN_ROOT[sharpNote].toUpperCase();
+        const label = chordNotation === "latin" ? `${latLabel} (${amLabel})` : `${amLabel} (${latLabel})`;
+        const isSelected = !targetIsMinor && idx === currentIdx;
+        options.push(`<option value="maj:${idx}" ${isSelected ? "selected" : ""}>${label}</option>`);
+      });
+      options.push(`</optgroup>`);
+
+      // 12 Tonos Menores
+      options.push(`<optgroup label="Tonos Menores">`);
+      NOTES_SHARP.forEach((sharpNote, idx) => {
+        const amLabel = sharpNote.toLowerCase() + "m";
+        const latLabel = AMERICAN_TO_LATIN_ROOT[sharpNote].toLowerCase();
+        const label = chordNotation === "latin" ? `${latLabel} (${amLabel})` : `${amLabel} (${latLabel})`;
+        const isSelected = targetIsMinor && idx === currentIdx;
+        options.push(`<option value="min:${idx}" ${isSelected ? "selected" : ""}>${label}</option>`);
+      });
+      options.push(`</optgroup>`);
+
+      return options.join("");
+    }
+
+    function selectDirectTone(songId, valueStr) {
       const source = currentMode === "base" ? baseSongs : personalSongs;
       const song = source.find(s => s.id === songId);
       if (!song) return;
 
+      const [targetMode, idxStr] = valueStr.split(":");
+      const targetIdx = parseInt(idxStr, 10);
+
       const baseChord = detectBaseChord(song);
       const baseIdx = parseNoteIndex(baseChord);
       const effectiveBaseIdx = baseIdx === -1 ? 0 : baseIdx;
-      const targetIdx = parseInt(targetIdxStr, 10);
+      const baseIsMinor = isMinorChordText(baseChord.replace(/^[A-G][#b]?/i, ""));
 
       let diff = (targetIdx - effectiveBaseIdx + 12) % 12;
       if (diff > 6) diff -= 12;
       transposeSemitones = diff;
+
+      const wantMinor = targetMode === "min";
+      if (wantMinor === baseIsMinor) {
+        modeShift = "none";
+      } else if (wantMinor) {
+        modeShift = "toMinor";
+      } else {
+        modeShift = "toMajor";
+      }
+
       renderViewer();
     }
 
@@ -1440,10 +1454,11 @@ junto a Ti buscaré otro mar.`
     }
 
     function formatSemitoneLabel(semitones) {
-      if (semitones === 0) return "0";
+      if (semitones === 0 && modeShift === "none") return "Base";
       const tones = semitones / 2;
       const sign = semitones > 0 ? "+" : "";
-      return `${sign}${tones}t`;
+      const modeTag = modeShift === "toMajor" ? " • May" : modeShift === "toMinor" ? " • men" : "";
+      return `${sign}${tones}t${modeTag}`;
     }
 
     function renderViewer() {
@@ -1491,6 +1506,8 @@ junto a Ti buscaré otro mar.`
         `
         : "";
 
+      const hasToneChanges = transposeSemitones !== 0 || modeShift !== "none";
+
       viewer.innerHTML = `
         <div class="viewer-header">
           <div class="viewer-title">
@@ -1523,16 +1540,16 @@ junto a Ti buscaré otro mar.`
         <div class="viewer-tools no-print">
           <div class="tool-group">
             <span class="tool-label">Tono:</span>
-            <select class="tone-select-sm" title="Elegir tono directamente" onchange="selectDirectTone('${song.id}', this.value)">
+            <select class="tone-select-sm" title="Elegir cualquier tono mayor o menor" onchange="selectDirectTone('${song.id}', this.value)">
               ${buildToneOptionsHtml(song)}
             </select>
             <button class="btn btn-outline btn-sm" title="Bajar 1 tono entero" onclick="changeTranspose(-2)">-1</button>
             <button class="btn btn-outline btn-sm" title="Bajar medio tono" onclick="changeTranspose(-1)">-½</button>
-            <strong style="min-width:34px; text-align:center; font-size:0.8rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
+            <strong style="min-width:68px; text-align:center; font-size:0.78rem;">${formatSemitoneLabel(transposeSemitones)}</strong>
             <button class="btn btn-outline btn-sm" title="Subir medio tono" onclick="changeTranspose(1)">+½</button>
             <button class="btn btn-outline btn-sm" title="Subir 1 tono entero" onclick="changeTranspose(2)">+1</button>
             ${
-              transposeSemitones !== 0
+              hasToneChanges
                 ? `<button class="btn btn-outline btn-sm" onclick="resetTranspose()">Reset</button>`
                 : ""
             }
@@ -1540,8 +1557,8 @@ junto a Ti buscaré otro mar.`
 
           <div class="tool-group">
             <span class="tool-label">Cifrado:</span>
-            <button class="btn btn-outline btn-sm" title="Alternar entre C/dm y DO/re" onclick="toggleChordNotation()">
-              ${chordNotation === "american" ? "C / dm → DO / re" : "DO / re → C / dm"}
+            <button class="btn btn-outline btn-sm" title="Alternar entre C/am y DO/la" onclick="toggleChordNotation()">
+              ${chordNotation === "american" ? "C / am → DO / la" : "DO / la → C / am"}
             </button>
           </div>
 
@@ -1577,6 +1594,7 @@ junto a Ti buscaré otro mar.`
 
     function resetTranspose() {
       transposeSemitones = 0;
+      modeShift = "none";
       renderViewer();
     }
 
@@ -1605,7 +1623,6 @@ junto a Ti buscaré otro mar.`
       document.body.classList.toggle("atril-mode");
     }
 
-    // Audio helpers
     function updateAudioUI() {
       const statusEl = document.getElementById("audioFileStatus");
       const clearBtn = document.getElementById("btnClearAudio");
@@ -1661,7 +1678,6 @@ junto a Ti buscaré otro mar.`
       updateAudioUI();
     }
 
-    // Selector múltiple de categorías en el Modal
     function renderCategoryPicker() {
       const container = document.getElementById("categoryPicker");
       const allCats = getAvailableCategories();
@@ -1719,7 +1735,6 @@ junto a Ti buscaré otro mar.`
       renderCategoryPicker();
     }
 
-    // CRUD en Firestore
     function getTargetCollection() {
       if (currentMode === "base") {
         return db.collection("canciones_base");
