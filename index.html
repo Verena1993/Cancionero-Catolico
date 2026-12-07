@@ -201,7 +201,6 @@
       border-radius: 8px;
     }
 
-    /* Dropdown menú en "+ Nueva Canción" */
     .dropdown-wrap {
       position: relative;
       display: inline-flex;
@@ -1179,9 +1178,6 @@
       </div>
 
       <div class="header-actions" id="authArea">
-        <button type="button" class="btn btn-light btn-sm" id="btnThemeHeader" onclick="toggleThemeMode()" title="Cambiar entre fondo blanco y fondo negro">
-          🌙 Fondo negro
-        </button>
         <button type="button" class="btn btn-gold" id="btnLogin" onclick="loginGoogle()">
           Iniciar sesión con Google
         </button>
@@ -1794,12 +1790,7 @@ sembrando tu paz y amor.`
       document.body.setAttribute("data-theme", normalized);
       localStorage.setItem("cancionero_theme", normalized);
 
-      const headerBtn = document.getElementById("btnThemeHeader");
       const floatBtn = document.getElementById("floatThemeBtn");
-
-      if (headerBtn) {
-        headerBtn.textContent = normalized === "dark" ? "☀️ Fondo blanco" : "🌙 Fondo negro";
-      }
       if (floatBtn) {
         floatBtn.textContent = normalized === "dark" ? "☀️" : "🌙";
         floatBtn.classList.toggle("active", normalized === "dark");
@@ -2210,16 +2201,9 @@ sembrando tu paz y amor.`
     auth.onAuthStateChanged(user => {
       currentUser = user;
       const authArea = document.getElementById("authArea");
-      const currentTheme = document.body.getAttribute("data-theme") || "light";
-      const themeBtnHtml = `
-        <button type="button" class="btn btn-light btn-sm" id="btnThemeHeader" onclick="toggleThemeMode()" title="Cambiar entre fondo blanco y fondo negro">
-          ${currentTheme === "dark" ? "☀️ Fondo blanco" : "🌙 Fondo negro"}
-        </button>
-      `;
 
       if (user) {
         authArea.innerHTML = `
-          ${themeBtnHtml}
           <div class="user-pill">
             ${user.photoURL ? `<img src="${user.photoURL}" alt="Avatar" />` : ""}
             <span>${user.displayName || user.email}</span>
@@ -2234,7 +2218,6 @@ sembrando tu paz y amor.`
         listenUserCustomCategories(user.uid);
       } else {
         authArea.innerHTML = `
-          ${themeBtnHtml}
           <button type="button" class="btn btn-gold" onclick="loginGoogle()">
             Iniciar sesión con Google
           </button>
@@ -3951,7 +3934,7 @@ sembrando tu paz y amor.`
               <select id="copyTargetSongbook_${escapeAttribute(song.id)}" class="tone-select-sm" title="Elegir cancionero destino">
                 ${songbookOptionsHtml}
               </select>
-              <button type="button" class="btn btn-outline btn-sm" onclick="copyToPersonal('${escapeAttribute(song.id)}', document.getElementById('copyTargetSongbook_${escapeAttribute(song.id)}').value)">＋ Copiar a cancionero</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyToPersonal('${escapeAttribute(song.id)}', document.getElementById('copyTargetSongbook_${escapeAttribute(song.id)}').value)">+ Sumar</button>
             </span>
           `
           : "";
@@ -3999,7 +3982,7 @@ sembrando tu paz y amor.`
         <div class="notes-box no-print">
           <strong>📌 Cancionero Base:</strong>
           <span style="font-size:0.84rem; color:var(--text-muted);">
-            ${currentUser ? "Elegí el cancionero destino y usá '+ Copiar a cancionero' para guardar este tono y tus notas." : "Iniciá sesión con Google y copiá el canto a uno de tus cancioneros para guardar tono y notas."}
+            ${currentUser ? "Elegí el cancionero destino y usá '+ Sumar' para guardar este tono y tus notas." : "Iniciá sesión con Google y sumá el canto a uno de tus cancioneros para guardar tono y notas."}
           </span>
         </div>
       `;
@@ -4356,215 +4339,4 @@ sembrando tu paz y amor.`
     }
 
     async function deleteSong(id) {
-      if (!canEditCurrentMode()) return;
-      if (!confirm("¿Seguro que querés eliminar esta canción?")) return;
-      try {
-        await getTargetCollection().doc(id).delete();
-        if (selectedSongId === id) {
-          selectedSongId = null;
-          persistNavigationState();
-        }
-        renderViewer();
-      } catch (err) {
-        alert("Error al eliminar: " + err.message);
-      }
-    }
-
-    async function copyToPersonal(id, targetBookId = "") {
-      if (!currentUser) {
-        loginGoogle();
-        return;
-      }
-      const song = baseSongs.find(s => s.id === id);
-      if (!song) return;
-
-      const selectedBookId = targetBookId || activeSongbookId || "personal_default";
-      const targetBook = getAllAvailableSongbooks().find(sb => sb.id === selectedBookId);
-      const perm = getSongbookPermission(targetBook);
-
-      if (selectedBookId !== "personal_default" && perm !== "owner" && perm !== "editor") {
-        alert("No tenés permiso de edición en el cancionero seleccionado.");
-        return;
-      }
-
-      const activeToneStr = getCurrentTransposedToneString(song);
-      const transposedContent = transposePlainTextContent(song.content || "", transposeSemitones);
-      const liveNoteVal = document.getElementById("inlineSongNoteInput")?.value ?? (song.longNotes || "");
-
-      try {
-        const { id: _oldId, ...rest } = song;
-        const cats = getSongCategories(song);
-        rest.category = cats[0];
-        rest.categories = cats;
-        rest.songbookId = selectedBookId;
-        rest.key = activeToneStr || song.key || "";
-        rest.content = transposedContent;
-        rest.longNotes = liveNoteVal;
-        rest.youtubeUrl = song.youtubeUrl || "";
-        rest.spotifyUrl = song.spotifyUrl || "";
-        rest.audioSrc = song.audioSrc || "";
-        rest.audioName = song.audioName || "";
-        rest.copiedFromBase = true;
-        rest.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-        const docRef = await db
-          .collection("usuarios")
-          .doc(currentUser.uid)
-          .collection("canciones")
-          .add(rest);
-
-        activeSongbookId = selectedBookId;
-        selectedSongId = docRef.id;
-        persistNavigationState();
-        alert(`"${song.title}" se copió a "${targetBook?.title || "Mi cancionero personal"}" en tono ${rest.key || "base"}.`);
-        switchMode("personal");
-        selectedSongId = docRef.id;
-        persistNavigationState();
-        renderViewer();
-      } catch (err) {
-        alert("No se pudo copiar la canción: " + err.message);
-      }
-    }
-
-    async function seedInitialSongs() {
-      if (!canEditCurrentMode()) return;
-      try {
-        const col = getTargetCollection();
-        const batch = db.batch();
-        INITIAL_SONGS.forEach(song => {
-          const ref = col.doc();
-          batch.set(ref, {
-            ...song,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        });
-        await batch.commit();
-        alert("¡Se cargaron los cantos litúrgicos iniciales!");
-      } catch (err) {
-        alert("Error al cargar cantos iniciales: " + err.message);
-      }
-    }
-
-    function exportJson() {
-      if (!isAdmin()) return;
-      const source = currentMode === "base" ? baseSongs : getScopedPersonalSongs();
-      const cleanData = source.map(song => {
-        const cats = getSongCategories(song);
-        return {
-          title: song.title,
-          author: song.author || "",
-          category: cats[0],
-          categories: cats,
-          key: song.key || "",
-          notes: song.notes || "",
-          longNotes: song.longNotes || "",
-          youtubeUrl: song.youtubeUrl || "",
-          spotifyUrl: song.spotifyUrl || "",
-          audioSrc: song.audioSrc || "",
-          audioName: song.audioName || "",
-          content: song.content || ""
-        };
-      });
-
-      const blob = new Blob([JSON.stringify(cleanData, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = currentMode === "base" ? "cancionero-base.json" : "mi-cancionero-catolico.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importJson(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      if (!isAdmin() || !canEditCurrentMode()) {
-        alert("La importación de archivos .json está reservada para la administración.");
-        event.target.value = "";
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = async e => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!Array.isArray(parsed)) throw new Error("El archivo debe contener una lista de canciones.");
-
-          const col = getTargetCollection();
-          const batch = db.batch();
-          let importedCount = 0;
-          const newCustomFound = new Set(userCustomCategories);
-
-          parsed.forEach(item => {
-            if (item.title && item.content) {
-              let cats = [];
-              if (Array.isArray(item.categories) && item.categories.length > 0) {
-                cats = item.categories.map(c => String(c).trim()).filter(Boolean);
-              } else if (item.category) {
-                cats = [String(item.category).trim()];
-              } else {
-                cats = ["Varias"];
-              }
-
-              cats.forEach(c => {
-                if (!BASE_CATEGORIES.includes(c)) newCustomFound.add(c);
-              });
-
-              const ref = col.doc();
-              batch.set(ref, {
-                title: item.title,
-                author: item.author || "",
-                category: cats[0],
-                categories: cats,
-                key: item.key || "",
-                notes: item.notes || "",
-                longNotes: item.longNotes || "",
-                youtubeUrl: item.youtubeUrl || "",
-                spotifyUrl: item.spotifyUrl || "",
-                audioSrc: item.audioSrc || "",
-                audioName: item.audioName || "",
-                content: item.content,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-              importedCount++;
-            }
-          });
-
-          await batch.commit();
-
-          if (currentMode === "personal" && newCustomFound.size > userCustomCategories.length) {
-            const updatedList = Array.from(newCustomFound);
-            await db
-              .collection("usuarios")
-              .doc(currentUser.uid)
-              .collection("config")
-              .doc("categorias")
-              .set({ lista: updatedList }, { merge: true });
-          }
-
-          alert(`Se importaron ${importedCount} canciones correctamente.`);
-        } catch (err) {
-          alert("Error al importar el archivo .json: " + err.message);
-        }
-        event.target.value = "";
-      };
-      reader.readAsText(file);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function escapeAttribute(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
-    }
-
-    initUI();
-    listenBaseSongs();
-  </script>
-</body>
-</html>
+      if (!canEditCurrentMode()) return
