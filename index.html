@@ -4101,7 +4101,7 @@ sembrando tu paz y amor.`
               <select id="copyTargetSongbook_${escapeAttribute(song.id)}" class="tone-select-sm" title="Elegir cancionero destino">
                 ${songbookOptionsHtml}
               </select>
-              <button type="button" class="btn btn-outline btn-sm" onclick="copyToPersonal('${escapeAttribute(song.id)}', document.getElementById('copyTargetSongbook_${escapeAttribute(song.id)}').value)">+ Sumar</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="copyToPersonal('${escapeAttribute(song.id)}', document.getElementById('copyTargetSongbook_${escapeAttribute(song.id)}').value)">+ Sumar</button>
             </span>
           `
           : "";
